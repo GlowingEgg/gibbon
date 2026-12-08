@@ -1,0 +1,9 @@
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { extensionId } from '../dist/native.js';
+await mkdir('dist/extension', { recursive: true });
+await cp('extension', 'dist/extension', { recursive: true });
+const build = JSON.parse(await readFile('dist/build.json', 'utf8'));
+await writeFile('dist/extension/build.js', `export const buildInfo = ${JSON.stringify(build)};\n`);
+// Toolbar icons are checked-in raster sizes derived from the supplied glyph.
+// Keep builds portable: copying assets does not require a system image editor.
+console.log(`Chrome extension: dist/extension\nExtension ID: ${extensionId()}`);

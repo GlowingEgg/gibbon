@@ -1,0 +1,57 @@
+{
+  "protocolVersion": 1,
+  "storageSchemaVersion": 1,
+  "observed": {
+    "node": "22.19.0",
+    "sqlite": "3.50.4",
+    "chrome": "158.0.8127.108",
+    "codexCli": "0.144.6",
+    "claudeCode": "2.1.322",
+    "platform": "macOS arm64"
+  },
+  "verifiedInThisSession": [
+    "TypeScript compilation",
+    "SQLite transactions and persistence",
+    "Git worktree identity",
+    "provisional binding inbox and acknowledgment",
+    "MCP stdio initialization and tool discovery",
+    "native frame parser",
+    "installer/uninstaller in a temporary home",
+    "tab generation/focus behavior through Chrome API test double",
+    "canonical project grouping and server search",
+    "bounded injectable listener/HTTP discovery with exact Git identity",
+    "missing/recreated worktree cleanup and dependent retry/inbox invalidation",
+    "in-flight health cleanup race",
+    "build mismatch detection",
+    "additive schema-1 cleanup migration"
+  ],
+  "blockedBySessionSandbox": [
+    "Unix-socket binding/connections",
+    "Chromium process startup/Mach ports",
+    "writes to protected root .git metadata",
+    "home-directory installation refresh"
+  ],
+  "pendingManualVerification": [
+    "installed Chrome extension connecting to native host",
+    "live two-server smoke test",
+    "popup UI rendering in Chromium",
+    "skill discovery and use in real Claude/Codex sessions",
+    "live automatic discovery and cleanup with Chrome closed",
+    "safe daemon restart preserving app servers",
+    "local refresh after checkout rename"
+  ],
+  "capabilities": {
+    "skillCliAndMcp": true,
+    "durableAgentInbox": true,
+    "automaticHarnessIdentity": false,
+    "conversationTitleWrites": false,
+    "nextPromptHookInjection": false,
+    "idleAgentTurns": false,
+    "managedServerLaunch": false,
+    "remoteTargets": false,
+    "agentTriggeredBrowserFocus": false,
+    "automaticLocalDiscovery": true,
+    "automaticMissingWorktreeMetadataCleanup": true
+  },
+  "appVersion": "0.2.0"
+}
