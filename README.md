@@ -75,6 +75,7 @@ A browser alias survives restarts and routine agent registration. **Follow agent
 ## Chrome behavior
 
 - Project headings show worktree counts. Separate clones remain separate groups even when their names match. Every service is visible and clickable.
+- Click the caret beside a project name to fold its worktrees. Hover or keyboard-focus a heading to reveal the up/down project-order buttons. Collapse state and project order are saved in this Chrome profile. Search temporarily expands matching groups; clearing it restores your folds.
 - Search names, projects, branches, worktree paths, and server names/URLs. Arrow keys follow the rendered worktree order; Enter opens the primary available server; Cmd/Ctrl+Enter opens a new tab. Cmd/Ctrl+click a server for a new tab.
 - Opening focuses the most recently used tab tracked for that exact environment, service, and server generation, including its owning window. Deep links and draft forms are preserved.
 - A port change creates a new generation. Existing tabs stay where they are; the picker indicates an older tab and opens the current target separately.

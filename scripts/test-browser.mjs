@@ -20,6 +20,9 @@ try {
   const page = await context.newPage();
   const errors = []; page.on('pageerror',e=>errors.push(e.message));
   const opened=[];
+  const storage={recent:{}};
+  await page.exposeBinding('testStorageGet',async()=>storage);
+  await page.exposeBinding('testStorageSet',async(_source,values)=>Object.assign(storage,values));
   await page.exposeBinding('testMessage', async (_source,message) => {
     try {
       if(message.type==='snapshot') return {ok:true,result:{...(await fixture.call('list_environments',{})),tabState:[]}};
@@ -30,7 +33,7 @@ try {
   });
   await page.addInitScript(() => {
     // Only this isolated test page gets the adapter; it is never bundled into the extension.
-    window.chrome={runtime:{sendMessage:async message=>{const reply=await window.testMessage(message);if(message.type==='open')window.lastTestOpen=message;return reply;}},storage:{local:{get:async()=>({recent:{}})}}};
+    window.chrome={runtime:{sendMessage:async message=>{const reply=await window.testMessage(message);if(message.type==='open')window.lastTestOpen=message;return reply;}},storage:{local:{get:async()=>window.testStorageGet(),set:async values=>window.testStorageSet(values)}}};
     window.close=()=>{};
   });
   await page.route('http://gibbon.test/**',async route=>{
@@ -47,6 +50,31 @@ try {
   assert.equal(await page.locator('.open-preview').count(),3);
   assert.equal(await page.locator('.service-link').count(),1);
   assert.equal(await page.locator('#search').evaluate(e=>document.activeElement===e),true);
+  await page.getByRole('button',{name:'Collapse app',exact:true}).click();
+  assert.equal(await page.locator('.preview').count(),1);
+  assert.equal(await page.getByRole('button',{name:'Expand app',exact:true}).getAttribute('aria-expanded'),'false');
+  await page.reload();
+  await page.getByRole('button',{name:'Expand app',exact:true}).waitFor();
+  assert.equal(await page.locator('.preview').count(),1);
+  await page.locator('#search').fill('uploads');
+  assert.equal(await page.locator('.preview').count(),1);
+  assert.equal(await page.locator('.preview').getAttribute('data-id'),fixture.b.environment.id);
+  await page.locator('#search').fill('');
+  assert.equal(await page.locator('.preview').count(),1);
+  await page.getByRole('button',{name:'Expand app',exact:true}).click();
+  await page.getByRole('button',{name:'Move other-project up',exact:true}).click();
+  assert.deepEqual(await page.locator('.project-heading').allTextContents(),['other-project','app']);
+  await page.reload();
+  await page.getByRole('button',{name:'Collapse other-project',exact:true}).waitFor();
+  assert.deepEqual(await page.locator('.project-heading').allTextContents(),['other-project','app']);
+  await page.getByRole('button',{name:'Move other-project down',exact:true}).click();
+  await page.getByRole('button',{name:'Collapse app',exact:true}).click();
+  await page.getByRole('button',{name:'Collapse other-project',exact:true}).click();
+  assert.equal(await page.locator('#empty').isVisible(),false);
+  assert.equal(await page.locator('.preview').count(),0);
+  await page.getByRole('button',{name:'Expand app',exact:true}).click();
+  await page.getByRole('button',{name:'Expand other-project',exact:true}).click();
+  await page.locator('#search').focus();
   await mkdir('.test-output',{recursive:true});
   await page.screenshot({path:'.test-output/popup.png'});
   await page.locator('#search').press('ArrowDown');

@@ -1,20 +1,31 @@
-import { groupProjects } from './model.js';
+import { groupProjects, moveProject } from './model.js';
 const $ = id => document.getElementById(id);
 let environments = [], tabs = [], selectedId = null, renaming = null, recent = {}, loading = false;
+let projectOrder = [], collapsedProjects = new Set();
 const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
 async function send(message) {
   const reply = await chrome.runtime.sendMessage(message);
   if (!reply?.ok) { const error = new Error(reply?.error?.message ?? 'Gibbon is unavailable.'); error.code = reply?.error?.code; throw error; }
   return reply.result;
 }
-const groups = () => groupProjects(environments, $('search').value, recent);
-const visible = () => groups().flatMap(g => g.environments);
+const groups = () => groupProjects(environments, $('search').value, recent, projectOrder);
+const searching = () => !!$('search').value.trim();
+const isCollapsed = key => !searching() && collapsedProjects.has(key);
+const visible = () => groups().filter(g=>!isCollapsed(g.key)).flatMap(g => g.environments);
+function saveProjectView() {
+  void chrome.storage.local.set({ projectView: { order: projectOrder, collapsed: [...collapsedProjects] } }).catch(error=>{
+    $('notice').hidden=false; $('notice').textContent='Could not save project preferences. '+error.message;
+  });
+}
 const canOpen = (e,s) => s && !e.missingWorktree && s.health !== 'stopped' && s.verification !== 'stale';
 function currentService(e) { const primary = e.services.find(s => s.id === e.primaryServiceId); return canOpen(e,primary) ? primary : e.services.find(s=>canOpen(e,s)) ?? primary ?? e.services[0]; }
 const icons = {
   branch: '<circle cx="6" cy="4" r="2.5"/><circle cx="6" cy="20" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 6.5v11M6 15c7 0 12-2.5 12-5.5"/>',
   arrow: '<path d="M5 19 19 5M6 5h13v13"/>',
   rename: '<path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14l-1 7Z"/>',
+  caret: '<path d="m9 5 7 7-7 7"/>',
+  up: '<path d="m6 14 6-6 6 6"/>',
+  down: '<path d="m6 10 6 6 6-6"/>',
 };
 function icon(name, className = '') {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -27,20 +38,49 @@ function serviceState(s) {
   return !s ? 'No server registered' : s.health === 'stopped' ? 'Stopped' : s.verification === 'stale' ? 'Outdated server' : s.health === 'unreachable' ? 'Unreachable' : s.health === 'reachable' && s.verification === 'verified' ? 'HTTP reachable' : 'Unverified';
 }
 function render() {
-  const projects = groups(), items = projects.flatMap(g=>g.environments);
+  const active=document.activeElement;
+  const focusedProject=active?.closest('.project-group')?.dataset.projectKey;
+  const focusedAction=active?.dataset.action;
+  const projects = groups(), items = projects.filter(g=>!isCollapsed(g.key)).flatMap(g=>g.environments);
+  const allProjects=groupProjects(environments,'',recent,projectOrder);
   if (!items.some(e=>e.id===selectedId)) selectedId=items[0]?.id??null;
   $('previews').replaceChildren();
-  $('empty').hidden=items.length>0;
+  $('empty').hidden=projects.length>0;
   $('empty').querySelector('h2').textContent=$('search').value?'No matching previews':'No previews yet';
   $('empty').querySelector('p').textContent=$('search').value?'Try a name, branch, project, server, or worktree path.':'Start a dev server in a Git worktree. It will appear here automatically.';
   $('empty').querySelector('code').hidden=!!$('search').value;
   for (const project of projects) {
-    const section=el('section','project-group'); section.dataset.projectKey=project.key;
+    const collapsed=isCollapsed(project.key);
+    const section=el('section','project-group'+(collapsed?' collapsed':'')); section.dataset.projectKey=project.key;
     const heading=el('div','section-label'); heading.title=project.key;
-    heading.append(el('h2','project-heading',project.name),el('span','project-count',project.environments.length+' '+(project.environments.length===1?'worktree':'worktrees')));
+    const title=el('h2','project-heading'), toggle=el('button','project-toggle'); toggle.type='button'; toggle.dataset.action='toggle';
+    toggle.setAttribute('aria-label',(collapsed?'Expand ':'Collapse ')+project.name); toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.setAttribute('aria-controls','project-worktrees-'+projects.indexOf(project));
+    toggle.title=searching()?'Matching worktrees are shown during search':(collapsed?'Expand ':'Collapse ')+project.name;
+    toggle.disabled=searching(); toggle.append(icon('caret','collapse-caret'),el('span','',project.name)); title.append(toggle);
+    toggle.onclick=()=>{
+      if (collapsedProjects.has(project.key)) collapsedProjects.delete(project.key); else collapsedProjects.add(project.key);
+      saveProjectView(); render();
+    };
+    heading.append(title,el('span','project-count',project.environments.length+' '+(project.environments.length===1?'worktree':'worktrees')));
+    const ordering=el('div','project-order');
+    const projectIndex=allProjects.findIndex(g=>g.key===project.key);
+    for (const [direction,label,iconName] of [[-1,'up','up'],[1,'down','down']]) {
+      const button=el('button','project-move'); button.type='button'; button.dataset.action=label;
+      button.title=searching()?'Clear search to reorder projects':'Move '+project.name+' '+label;
+      button.setAttribute('aria-label','Move '+project.name+' '+label);
+      button.disabled=searching() || projectIndex+direction<0 || projectIndex+direction>=allProjects.length;
+      button.append(icon(iconName)); button.onclick=()=>{
+        projectOrder=moveProject(allProjects.map(g=>g.key),project.key,direction);
+        saveProjectView(); render();
+      };
+      ordering.append(button);
+    }
+    heading.append(el('span','project-rule'),ordering);
     section.append(heading);
     if (projects.some(g=>g.key!==project.key && g.name===project.name)) section.append(el('div','project-path',project.key.replace(/\/\.git$/,'')));
-    const list=el('ul'); list.setAttribute('aria-label',project.name+' worktrees'); section.append(list);
+    const list=el('ul'); list.id=toggle.getAttribute('aria-controls'); list.setAttribute('aria-label',project.name+' worktrees'); list.hidden=collapsed; section.append(list);
+    if (collapsed) { $('previews').append(section); continue; }
     for (const e of project.environments) {
       const service=currentService(e), state=serviceState(service);
       const outdated=e.services.some(s=>tabs.some(t=>t.environmentId===e.id && t.serviceId===s.id && t.generationId!==s.generationId));
@@ -79,6 +119,11 @@ function render() {
       list.append(row);
     }
     $('previews').append(section);
+  }
+  if (focusedProject && focusedAction) {
+    const section=[...$('previews').children].find(e=>e.dataset.projectKey===focusedProject);
+    const control=section?.querySelector('[data-action="'+focusedAction+'"]');
+    (control && !control.disabled ? control : section?.querySelector('.project-toggle'))?.focus({preventScroll:true});
   }
 }
 function markSelection(scroll = false) {
@@ -131,6 +176,9 @@ $('search').addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === '/' && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); $('search').focus(); } });
 $('shortcuts').onclick = () => send({ type: 'shortcuts' }).catch(error=>{ $('notice').hidden=false; $('notice').textContent=error.message; });
-recent = (await chrome.storage.local.get('recent')).recent ?? {};
+const saved=await chrome.storage.local.get(['recent','projectView']);
+recent = saved.recent ?? {};
+projectOrder=Array.isArray(saved.projectView?.order)?saved.projectView.order.filter(key=>typeof key==='string'):[];
+collapsedProjects=new Set(Array.isArray(saved.projectView?.collapsed)?saved.projectView.collapsed.filter(key=>typeof key==='string'):[]);
 await load(); $('search').focus();
 setInterval(load, 5000);

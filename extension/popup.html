@@ -2,13 +2,9 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gibbon</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <main>
-    <div class="hero">
-      <img class="hero-art" src="assets/canopy.png" alt="" aria-hidden="true">
-      <div class="intro"><h1>Your work,<br>within reach.</h1><p>Pick up where you left off.</p></div>
-    </div>
+  <main aria-label="Worktree previews">
     <div class="workspace">
-      <div class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Find a worktree…" aria-label="Find a worktree" autocomplete="off" autofocus><kbd>/</kbd></div>
+      <div class="compact-toolbar"><div class="monkey-vignette"><img src="assets/canopy.png" alt="" aria-hidden="true"></div><div class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Find a worktree…" aria-label="Find a worktree" autocomplete="off" autofocus><kbd>/</kbd></div></div>
       <div id="notice" role="status" hidden></div>
       <div id="previews" aria-label="Projects and worktrees"></div>
       <div id="empty" class="empty-state" hidden><h2>No previews yet</h2><p>Start a dev server in a Git worktree. It will appear here automatically.</p><code>gibbon register --name "My task"<br>--url http://localhost:3000</code></div>
