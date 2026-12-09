@@ -24,6 +24,16 @@ The installer writes a Chrome Native Messaging registration, two small launchers
 
 The helper starts on demand and stays independent of Chrome and agent sessions. Once started, it discovers servers and removes missing worktree entries even with Chrome closed. Closing Chrome or a conversation doesn’t stop previews or remove a worktree that still exists.
 
+## Full page and optional New Tab
+
+Click **Full page ↗** in the popup for a responsive dashboard without changing New Tab. **Settings** lets the toolbar and shortcut open either the compact popup or the full page.
+
+To use Gibbon as New Tab, additionally load **dist/extension-new-tab** as a separate unpacked extension. This optional add-on requires the main extension. Choose Compact popup for **Both**, or Full page for **New Tab only**. For **Popup only**, leave the add-on disabled or uninstalled: the main extension never claims New Tab, so your existing provider is preserved. Disable/remove the add-on through Chrome to opt out; Chrome controls provider precedence.
+
+In the dashboard, selecting a preview opens it in that current tab. Use its overlapping-tabs button to return to an existing tracked preview with its navigation and drafts intact. Cmd/Ctrl+click or the outward arrow opens a new tab. Search does not take initial focus from Chrome's address bar.
+
+See [New Tab decisions, setup and verification](docs/new-tab.md). This remains a source development build; neither package has been published to the store.
+
 ## Updating a local install
 
 From this checkout:
@@ -105,7 +115,7 @@ CLI equivalents are `./bin/gibbon remove ENVIRONMENT_ID --dry-run --json` to rev
 - Project headings show worktree counts. Separate clones remain separate groups even when their names match. Every service is visible and clickable.
 - Click the caret beside a project name to fold its worktrees. Hover or keyboard-focus a heading to reveal the up/down project-order buttons. Collapse state and project order are saved in this Chrome profile. Search temporarily expands matching groups; clearing it restores your folds.
 - Search names, projects, branches, worktree paths, and server names/URLs. Arrow keys follow the rendered worktree order; Enter opens the primary available server; Cmd/Ctrl+Enter opens a new tab. Cmd/Ctrl+click a server for a new tab.
-- Opening focuses the most recently used tab tracked for that exact environment, service, and server generation, including its owning window. Deep links and draft forms are preserved.
+- In the popup, opening focuses the most recently used tab tracked for that exact environment, service, and server generation, including its owning window. Deep links and draft forms are preserved.
 - A port change creates a new generation. Existing tabs stay where they are; the picker indicates an older tab and opens the current target separately.
 - Gibbon never adopts an unrelated tab just because its URL matches. Tab mappings survive worker suspension, are reconciled against real tabs, and reset with the browser/extension session. Restored tabs after a full restart may require a fresh Gibbon tab.
 - **HTTP reachable** requires matching listener ownership and an HTTP response. It is not an application readiness claim. Unknown ownership is **Unverified** and can be opened explicitly. A known stale owner disables opening until re-registration.
@@ -143,7 +153,8 @@ This creates a disposable Git repository with two worktrees and real HTTP server
 npm run check          # TypeScript
 npm test               # SQLite, real Git worktrees, identity, retry/conflict, inbox, framing, installer, tab behavior
 npm run test:smoke     # Real Unix socket, two HTTP processes, native bridge, rename, restart, inbox/ack
-npm run test:browser   # Isolated Chromium popup UI + real registry, with a test-only transport adapter
+npm run test:browser   # Isolated Chromium popup + dashboard UI and real registry
+npm run test:new-tab   # Actual paired extensions, optional override, tracked drafts, responsive layouts
 npm run test:discovery # Live listener discovery without explicit registration, disappearance, missing worktree cleanup
 npm run test:services  # Real detached framework child, HTTP verification, reuse, stop/remove, files preserved
 ./bin/gibbon doctor --json

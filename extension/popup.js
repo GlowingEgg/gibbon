@@ -1,25 +1,22 @@
 import { groupProjects, moveProject } from './model.js';
+import { fullPage, send } from './client.js';
 const $ = id => document.getElementById(id);
 let environments = [], tabs = [], selectedId = null, renaming = null, removing = null, recent = {}, loading = false, lastLoaded = 0;
 let projectOrder = [], collapsedProjects = new Set();
 const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
-async function send(message) {
-  const reply = await chrome.runtime.sendMessage(message);
-  if (!reply?.ok) { const error = new Error(reply?.error?.message ?? 'Gibbon is unavailable.'); error.code = reply?.error?.code; throw error; }
-  return reply.result;
-}
 const groups = () => groupProjects(environments, $('search').value, recent, projectOrder);
 const searching = () => !!$('search').value.trim();
 const isCollapsed = key => !searching() && collapsedProjects.has(key);
 const visible = () => groups().filter(g=>!isCollapsed(g.key)).flatMap(g => g.environments);
 function saveProjectView() {
-  void chrome.storage.local.set({ projectView: { order: projectOrder, collapsed: [...collapsedProjects] } }).catch(error=>{
+  void send({ type: 'saveProjectView', projectView: { order: projectOrder, collapsed: [...collapsedProjects] } }).catch(error=>{
     $('notice').hidden=false; $('notice').textContent='Could not save project preferences. '+error.message;
   });
 }
 const canOpen = (e,s) => s && !e.missingWorktree && e.removal?.status!=='stopping' && !s.startup && s.health !== 'stopped' && s.verification !== 'stale';
 function currentService(e) { const primary = e.services.find(s => s.id === e.primaryServiceId); return canOpen(e,primary) ? primary : e.services.find(s=>canOpen(e,s)) ?? primary ?? e.services[0]; }
 const icons = {
+  tabs: '<rect x="8" y="3" width="13" height="14" rx="2"/><path d="M16 17v4H3V8h5"/>',
   branch: '<circle cx="6" cy="4" r="2.5"/><circle cx="6" cy="20" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 6.5v11M6 15c7 0 12-2.5 12-5.5"/>',
   arrow: '<path d="M5 19 19 5M6 5h13v13"/>',
   rename: '<path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14l-1 7Z"/>',
@@ -34,6 +31,12 @@ function icon(name, className = '') {
   svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
   if (className) svg.setAttribute('class',className);
   svg.innerHTML = icons[name]; return svg;
+}
+function jumpControl(e,s) {
+  const button=el('button','icon-button jump-button');button.type='button';
+  button.title='Jump to the tracked '+s.displayName+' tab for '+e.effectiveName;button.setAttribute('aria-label',button.title);
+  button.append(icon('tabs'));button.hidden=!tabs.some(t=>t.environmentId===e.id&&t.serviceId===s.id&&t.generationId===s.generationId);
+  button.disabled=!canOpen(e,s);button.onclick=()=>openEnvironment(e,false,s,true);return button;
 }
 const displayUrl = s => s?.url.replace(/^https?:\/\//,'').replace(/\/$/,'') ?? 'Waiting for a preview';
 function serviceState(s) {
@@ -57,6 +60,8 @@ async function startPreview(e,s) {
 }
 function render() {
   const active=document.activeElement;
+  const focusedRow=active?.closest('.preview')?.dataset.id;
+  const focusedLabel=active?.getAttribute('aria-label');
   const focusedProject=active?.closest('.project-group')?.dataset.projectKey;
   const focusedAction=active?.dataset.action;
   const projects = groups(), items = projects.filter(g=>!isCollapsed(g.key)).flatMap(g=>g.environments);
@@ -121,7 +126,8 @@ function render() {
       removeButton.disabled=e.removal?.status==='stopping' || e.services.some(s=>s.startup?.status==='starting');removeButton.onclick=()=>showRemove(e);
       const fresh=el('button','icon-button'); fresh.type='button'; fresh.title='Open '+e.effectiveName+' in a new tab'; fresh.setAttribute('aria-label',fresh.title);
       fresh.append(icon('arrow')); fresh.disabled=open.disabled; fresh.onclick=()=>openEnvironment(e,true);
-      if(service)actions.append(startControl(e,service));actions.append(renameButton,removeButton,fresh); top.append(actions); row.append(top);
+      if(service)actions.append(startControl(e,service));actions.append(renameButton,removeButton,fresh);
+      if (fullPage && service) actions.append(jumpControl(e,service)); top.append(actions); row.append(top);
       const secondary=e.services.filter(s=>s.id!==service?.id);
       if (secondary.length) {
         const services=el('div','services');
@@ -129,7 +135,7 @@ function render() {
           const link=el('button','service-link'); link.type='button'; link.setAttribute('aria-label','Open '+s.displayName+' for '+e.effectiveName);
           link.title=s.url+' · '+serviceState(s); link.disabled=!canOpen(e,s); link.onclick=event=>openEnvironment(e,event.metaKey||event.ctrlKey,s);
           link.append(el('span','service-name',s.displayName),el('span','url',displayUrl(s)),icon('arrow'));
-          const serviceRow=el('div','service-row');serviceRow.append(link,startControl(e,s));services.append(serviceRow);
+          const serviceRow=el('div','service-row');serviceRow.append(link,startControl(e,s));if(fullPage)serviceRow.append(jumpControl(e,s));services.append(serviceRow);
         }
         row.append(services);
       }
@@ -148,6 +154,10 @@ function render() {
     }
     $('previews').append(section);
   }
+  if (focusedRow && focusedLabel) {
+    const row=[...$('previews').querySelectorAll('.preview')].find(e=>e.dataset.id===focusedRow);
+    [...(row?.querySelectorAll('button')??[])].find(b=>b.getAttribute('aria-label')===focusedLabel)?.focus({preventScroll:true});
+  }
   if (focusedProject && focusedAction) {
     const section=[...$('previews').children].find(e=>e.dataset.projectKey===focusedProject);
     const control=section?.querySelector('[data-action="'+focusedAction+'"]');
@@ -158,7 +168,7 @@ function markSelection(scroll = false) {
   for (const row of $('previews').querySelectorAll('.preview')) { row.classList.toggle('selected', row.dataset.id === selectedId); if (scroll && row.dataset.id === selectedId) row.scrollIntoView({ block: 'nearest' }); }
 }
 async function load() {
-  if (loading || $('rename-dialog').open || $('remove-dialog').open) return;
+  if (document.hidden || loading || $('rename-dialog').open || $('remove-dialog').open) return;
   loading = true;
   try {
     let offset = 0; const all = []; let state;
@@ -168,14 +178,15 @@ async function load() {
     lastLoaded=Date.now();
     render();
   } catch (e) {
+    lastLoaded=Date.now();
     $('connection').textContent = 'Helper unavailable';
     $('previews').replaceChildren(); $('empty').hidden = true; $('offline').hidden = false;
     $('offline-detail').textContent = e.message;
   } finally { loading = false; }
 }
-async function openEnvironment(e, newTab = false, service = currentService(e)) {
+async function openEnvironment(e, newTab = false, service = currentService(e), focusExisting = false) {
   if (!canOpen(e,service)) return;
-  try { await send({ type: 'open', environmentId: e.id, serviceId: service.id, newTab }); window.close(); }
+  try { await send({ type: 'open', environmentId: e.id, serviceId: service.id, generationId: service.generationId, newTab, focusExisting }); if (!fullPage) window.close(); }
   catch (error) { $('notice').hidden = false; $('notice').textContent = error.message; }
 }
 function showRename(e) {
@@ -220,13 +231,28 @@ $('search').addEventListener('input', () => { selectedId = null; render(); });
 $('search').addEventListener('keydown', e => {
   const items = visible(); const index = items.findIndex(item => item.id === selectedId);
   if (['ArrowDown', 'ArrowUp'].includes(e.key) && items.length) { e.preventDefault(); selectedId = items[(index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].id; markSelection(true); }
-  if (e.key === 'Enter' && selectedId) { e.preventDefault(); void openEnvironment(items.find(item => item.id === selectedId), e.metaKey || e.ctrlKey); }
+  if (e.key === 'Enter' && selectedId) { e.preventDefault(); void openEnvironment(items.find(item => item.id === selectedId), e.metaKey || e.ctrlKey, undefined, e.altKey); }
 });
 document.addEventListener('keydown', e => { if (e.key === '/' && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); $('search').focus(); } });
-$('shortcuts').onclick = () => send({ type: 'shortcuts' }).catch(error=>{ $('notice').hidden=false; $('notice').textContent=error.message; });
-const saved=await chrome.storage.local.get(['recent','projectView']);
-recent = saved.recent ?? {};
-projectOrder=Array.isArray(saved.projectView?.order)?saved.projectView.order.filter(key=>typeof key==='string'):[];
-collapsedProjects=new Set(Array.isArray(saved.projectView?.collapsed)?saved.projectView.collapsed.filter(key=>typeof key==='string'):[]);
-await load(); $('search').focus();
-setInterval(()=>{const pending=environments.some(e=>e.removal?.status==='stopping'||e.services.some(s=>s.startup?.status==='starting'));if(Date.now()-lastLoaded>=(pending?1000:5000))void load();},1000);
+$('shortcuts').onclick = () => send({ type: 'settings' }).catch(error=>{ $('notice').hidden=false; $('notice').textContent=error.message; });
+// Paint the shell immediately; preferences and helper snapshots arrive asynchronously.
+async function initialize() {
+  try {
+    const saved=await send({type:'preferences'});
+    recent=saved.recent??{};
+    projectOrder=Array.isArray(saved.projectView?.order)?saved.projectView.order.filter(key=>typeof key==='string'):[];
+    collapsedProjects=new Set(Array.isArray(saved.projectView?.collapsed)?saved.projectView.collapsed.filter(key=>typeof key==='string'):[]);
+  } catch (error) { $('notice').hidden=false; $('notice').textContent=error.message; }
+  await load();
+  if (!fullPage) $('search').focus();
+}
+$('full-page')?.addEventListener('click',()=>send({type:'dashboard'}).then(()=>window.close()).catch(error=>{
+  $('notice').hidden=false;$('notice').textContent=error.message;
+}));
+void initialize();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load();});
+window.addEventListener('focus',()=>{if(Date.now()-lastLoaded>1000)void load();});
+setInterval(()=>{
+  const pending=environments.some(e=>e.removal?.status==='stopping'||e.services.some(s=>s.startup?.status==='starting'));
+  if(!document.hidden&&Date.now()-lastLoaded>=(pending?1000:15000))void load();
+},1000);

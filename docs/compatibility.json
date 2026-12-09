@@ -7,7 +7,8 @@
     "chrome": "158.0.8127.108",
     "codexCli": "0.144.6",
     "claudeCode": "2.1.322",
-    "platform": "macOS arm64"
+    "platform": "macOS arm64",
+    "testChromium": "151.0.7922.34"
   },
   "verifiedInThisSession": [
     "TypeScript compilation",
@@ -27,26 +28,24 @@
     "saved launch recipes, generation/hash checks, and browser command-write rejection",
     "injected detached-launch ownership, duplicate-start prevention, and verified stop plans",
     "asynchronous lifecycle persistence, retry handling, and removal suppression",
-    "production popup rendering and Start/Cancel/Stop-and-remove flows in the in-app browser with an isolated sample transport",
-    "49 automated tests"
+    "56 automated tests",
+    "popup and dashboard Chromium UI: collapse/order, rename/inbox, search, services, Start failure/retry and stop/remove",
+    "actual main + optional companion packages in disposable Chromium profiles: existing provider preserved and restored on opt-out",
+    "dashboard current-tab navigation, tracked deep-linked draft focus and main/companion shared preferences",
+    "responsive dashboard overflow checks at 1440/1024/768/390/320 px and inspected wide/narrow captures",
+    "hidden-page refresh suppression, visibility refresh and row-control focus retention",
+    "toolbar popup/page settings and missing-main recovery",
+    "real detached-server lifecycle, native bridge/two-server smoke and automatic discovery/restart checks"
   ],
-  "blockedBySessionSandbox": [
-    "Unix-socket binding/connections",
-    "TCP listener binding for the real managed-server lifecycle test",
-    "Chromium process startup/Mach ports",
-    "writes to protected root .git metadata",
-    "home-directory installation refresh"
-  ],
+  "blockedBySessionSandbox": [],
   "userReportedVerification": [
     "npm run test:services passed from a normal Terminal: detached launcher/framework child, real HTTP ownership, reuse without duplication, verified stop/removal, worktree file preservation, and discovery suppression"
   ],
   "pendingManualVerification": [
     "installed Chrome extension connecting to native host",
-    "live two-server smoke test",
     "skill discovery and use in real Claude/Codex sessions",
-    "live automatic discovery and cleanup with Chrome closed",
-    "safe daemon restart preserving app servers",
-    "local refresh after checkout rename"
+    "local refresh after checkout rename",
+    "personal Chrome promotion: physical Cmd+T/omnibox typing, native host plus both extension packages; active install deliberately unchanged"
   ],
   "capabilities": {
     "skillCliAndMcp": true,
@@ -61,7 +60,17 @@
     "remoteTargets": false,
     "agentTriggeredBrowserFocus": false,
     "automaticLocalDiscovery": true,
-    "automaticMissingWorktreeMetadataCleanup": true
+    "automaticMissingWorktreeMetadataCleanup": true,
+    "fullPageDashboard": true,
+    "optionalNewTabCompanion": true,
+    "toolbarPopupOrPage": true
   },
-  "appVersion": "0.3.0"
+  "appVersion": "0.3.0",
+  "priorSessionRestrictions": [
+    "Unix-socket binding/connections",
+    "TCP listener binding for the real managed-server lifecycle test",
+    "Chromium process startup/Mach ports",
+    "writes to protected root .git metadata",
+    "home-directory installation refresh"
+  ]
 }

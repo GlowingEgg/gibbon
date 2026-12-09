@@ -1,0 +1,14 @@
+html { width: 100%; }
+body { font-size: 14px; }
+main { max-width: 680px; margin: 48px auto; padding: 0 24px; }
+h1 { margin: 32px 0 8px; font: 36px/1.2 Georgia, serif; letter-spacing: -1px; }
+h2 { font: 25px/1.2 Georgia, serif; }
+p, li { color: #555; line-height: 1.7; }
+li { margin-block: 10px; }
+section { border-top: 1px solid #ccc; margin-top: 32px; padding-top: 12px; }
+label { display: block; padding-block: 10px; }
+input { margin-right: 10px; }
+button { padding: 10px 14px; border: 1px solid #aaa; border-radius: 5px; background: white; }
+a { color: #333; }
+code { display: inline; padding: 2px 5px; font-size: 12px; }
+#error { padding: 16px; border: 1px solid #999; }

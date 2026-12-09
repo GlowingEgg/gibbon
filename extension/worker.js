@@ -1,4 +1,5 @@
-import { openPreview, tabState, reconcileTabs } from './tabs.js';
+import { reconcileTabs } from './tabs.js';
+import { createDispatcher, trustedSender, applyToolbar } from './dispatch.js';
 import { buildInfo } from './build.js';
 
 const HOST = 'dev.gibbon.bridge';
@@ -10,37 +11,21 @@ function localCall(method, params = {}) {
     return reply.result;
   });
 }
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(''))) return false;
-  (async () => {
-    if (message.type === 'snapshot') {
-      const result = await localCall('list_environments', { offset: message.offset ?? 0, limit: 50 });
-      await reconcileTabs(chrome);
-      return { ...result, tabState: await tabState(chrome) };
-    }
-    if (message.type === 'rename') return localCall('rename_environment', { environmentId: message.environmentId, name: message.name, expectedRevision: message.expectedRevision });
-    if (message.type==='start') return localCall('start_service',{serviceId:message.serviceId,generationId:message.generationId,launchId:message.launchId});
-    if (message.type==='remove') return localCall('remove_environment',{environmentId:message.environmentId,expectedRevision:message.expectedRevision,services:message.services});
-    if (message.type === 'open') {
-      // Fetch the registered destination; popup messages cannot supply an arbitrary URL.
-      let offset = 0, selected;
-      do {
-        const page = await localCall('list_environments', { offset, limit: 100 });
-        selected = page.environments.find(e => e.id === message.environmentId);
-        if (selected || !page.hasMore) break;
-        offset = page.nextOffset;
-      } while (offset < 10_000);
-      const service = selected?.services.find(s => s.id === message.serviceId);
-      if (!service) throw new Error('This preview is no longer registered. Refresh Gibbon.');
-      if (selected.removal?.status==='stopping' || service.startup?.status==='starting') throw new Error('This preview is still starting or stopping. Try again when it finishes.');
-      if (service.startup?.status==='failed') throw new Error('This server did not start. Check its error or retry the saved command.');
-      if (selected.missingWorktree || service.health === 'stopped' || service.verification === 'stale') throw new Error('This server is outdated. Start it using its saved command, or ask the agent to register its current preview.');
-      return openPreview(chrome, selected.id, service, !!message.newTab);
-    }
-    if (message.type === 'shortcuts') { await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }); return {}; }
-    throw new Error('Unknown Gibbon action.');
-  })().then(result => respond({ ok: true, result }), error => respond({ ok: false, error: { code: error.code ?? 'HELPER_UNAVAILABLE', message: error.message } }));
-  return true;
-});
+const dispatch=createDispatcher(chrome,localCall);
+function listener(external) {
+  return (message,sender,respond)=>{
+    if(!trustedSender(chrome,sender,external))return false;
+    dispatch(message,sender,external).then(result=>respond({ok:true,result}),error=>respond({ok:false,error:{code:error.code??'HELPER_UNAVAILABLE',message:error.message}}));
+    return true;
+  };
+}
+chrome.runtime.onMessage.addListener(listener(false));
+chrome.runtime.onMessageExternal.addListener(listener(true));
+chrome.action.onClicked.addListener(()=>{void chrome.tabs.create({url:chrome.runtime.getURL('dashboard.html')});});
+chrome.runtime.onInstalled.addListener(()=>{void applyToolbar(chrome);});
+chrome.runtime.onStartup.addListener(()=>{void applyToolbar(chrome);});
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.toolbar)void applyToolbar(chrome);});
+// Also restore the choice when a suspended service worker wakes.
+void applyToolbar(chrome);
 chrome.tabs.onRemoved.addListener(() => { void reconcileTabs(chrome); });
 chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url) void reconcileTabs(chrome); });

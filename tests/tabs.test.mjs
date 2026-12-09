@@ -9,7 +9,7 @@ function browser() {
   const api = { storage: { session: storage(session), local: storage(local) }, tabs: {
     async create({ url }) { const tab = { id: next++, windowId: 1, url }; tabs.set(tab.id, tab); return tab; },
     async get(id) { const tab = tabs.get(id); if (!tab) throw Error('Tab closed'); return tab; },
-    async update(id, options) { updates.push({ id, options }); return this.get(id); },
+    async update(id, options) { updates.push({ id, options }); const tab=await this.get(id); Object.assign(tab,options); return tab; },
   }, windows: { async update(id, options) { windows.push({ id, options }); } } };
   return { api, tabs, updates, windows };
 }
@@ -47,4 +47,35 @@ test('closed and unrelated tabs are reconciled; open-new and concurrent opens be
   const opened = await openPreview(b.api, 'env-a', service);
   assert.notEqual(opened.tabId, unknown.id);
   await assert.rejects(() => openPreview(b.api, 'env-x', { ...service, url: 'javascript:alert(1)' }));
+});
+
+test('dashboard navigation tracks its current tab while explicit focus preserves an existing draft', async () => {
+  const b=browser();
+  const draft=await openPreview(b.api,'env-a',service);
+  b.tabs.get(draft.tabId).url=service.url+'draft/unsaved';
+  const source=await b.api.tabs.create({url:'chrome-extension://main/dashboard.html'});
+  const navigated=await openPreview(b.api,'env-a',service,false,{tabId:source.id,url:source.url});
+  assert.equal(navigated.outcome,'navigated');assert.equal(navigated.tabId,source.id);
+  assert.equal(b.tabs.size,2);assert.equal(b.tabs.get(draft.tabId).url,service.url+'draft/unsaved');
+  const focused=await openPreview(b.api,'env-a',service);
+  assert.equal(focused.outcome,'focused');assert.ok([source.id,draft.tabId].includes(focused.tabId));
+  assert.equal((await tabState(b.api)).length,2);
+});
+test('dashboard source cannot overwrite an app or a pending address-bar navigation', async () => {
+  const b=browser();const url='chrome-extension://main/dashboard.html';
+  const source=await b.api.tabs.create({url});
+  b.tabs.get(source.id).pendingUrl='https://example.com/';
+  await assert.rejects(openPreview(b.api,'env-a',service,false,{tabId:source.id,url}),/navigated away/);
+  delete b.tabs.get(source.id).pendingUrl;b.tabs.get(source.id).url='https://example.com/';
+  await assert.rejects(openPreview(b.api,'env-a',service,false,{tabId:source.id,url}),/navigated away/);
+  assert.equal(b.tabs.get(source.id).url,'https://example.com/');
+  assert.equal((await tabState(b.api)).length,0);
+});
+test('Chrome New Tab URL is accepted only for a verified companion source; new-tab modifier leaves it intact', async () => {
+  const b=browser();const source=await b.api.tabs.create({url:'chrome://newtab/'});
+  const options={tabId:source.id,url:'chrome-extension://companion/dashboard.html',newTab:true};
+  const fresh=await openPreview(b.api,'env-a',service,true,options);
+  assert.notEqual(fresh.tabId,source.id);assert.equal(source.url,'chrome://newtab/');
+  const used=await openPreview(b.api,'env-a',service,false,options);
+  assert.equal(used.tabId,source.id);assert.equal(source.url,service.url);
 });

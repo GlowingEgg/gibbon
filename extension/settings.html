@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gibbon — settings</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="settings.css"></head>
+<body><main>
+  <a href="dashboard.html">← Worktree previews</a>
+  <h1>Make room for your worktrees.</h1>
+  <p>Use the compact popup, the whole page, or both.</p>
+  <section><h2>Toolbar &amp; shortcut</h2><p>Choose what opens when you click Gibbon or use its keyboard shortcut.</p>
+    <label><input type="radio" name="toolbar" value="popup"> Compact popup</label>
+    <label><input type="radio" name="toolbar" value="page"> Full page</label>
+    <p id="saved" role="status"></p><button id="shortcuts" type="button">Configure shortcut ↗</button>
+  </section>
+  <section><h2>New Tab, by choice</h2>
+    <p id="companion-status" role="status">Checking optional New Tab add-on…</p>
+    <p>Only the separate <strong>Gibbon — optional New Tab</strong> add-on replaces New Tab. The main extension always leaves your existing provider alone.</p>
+    <ol><li><strong>Popup only:</strong> keep the add-on disabled or uninstalled; choose Compact popup above.</li><li><strong>New Tab only:</strong> enable the add-on; choose Full page above.</li><li><strong>Both:</strong> enable the add-on; choose Compact popup above.</li></ol>
+    <p>For this development build, load <code>dist/extension-new-tab</code> with “Load unpacked” in Chrome’s extensions page, after loading the main extension. These are separate extensions.</p>
+    <button id="manage" type="button">Manage New Tab add-on ↗</button>
+    <p>To opt out, disable or remove the add-on in Chrome. Chrome controls which enabled New Tab provider wins; if needed, re-enable your preferred provider there. Incognito New Tab stays with Chrome.</p>
+  </section>
+  <p id="error" role="alert" hidden></p>
+</main><script type="module" src="settings.js"></script></body></html>

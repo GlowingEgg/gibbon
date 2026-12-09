@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gibbon — worktree previews</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="dashboard.css"></head>
+<body data-surface="page">
+  <aside class="canopy-art" aria-hidden="true"><img src="assets/canopy.png" alt=""></aside>
+  <main aria-label="Worktree previews">
+    <div class="workspace">
+      <div class="compact-toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Find a worktree…" aria-label="Find a worktree" autocomplete="off"><kbd>/</kbd></div></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="previews" aria-label="Projects and worktrees"></div>
+      <div id="empty" class="empty-state" hidden><h2>No previews yet</h2><p>Start a dev server in a Git worktree. It will appear here automatically.</p><code>gibbon register --name "My task"<br>--url http://localhost:3000</code></div>
+      <div id="offline" class="empty-state" hidden><h2>The local helper is out of reach.</h2><p id="offline-detail">Install the bridge once to connect your worktrees.</p><code>./bin/gibbon install</code><button id="retry" class="text-button" type="button">Try again</button></div>
+      <span class="sr-only" id="connection" role="status">Connecting to local helper</span>
+      <footer>
+        <div class="keyboard-hints"><span><kbd><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12m-5-5 5 5 5-5"/></svg></kbd> move</span><span><kbd><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 4v8H4m4-4-4 4 4 4"/></svg></kbd> open</span></div>
+        <button id="shortcuts" title="Choose how Gibbon opens" type="button">Settings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3 .5-2h4l.5 2 2 1.2 2.2-.4 2 3.4-1.5 1.6v2.4l1.5 1.6-2 3.4-2.2-.4-2 1.2-.5 2h-4l-.5-2-2-1.2-2.2.4-2-3.4 1.5-1.6V8.8L2.8 7.2l2-3.4 2.2.4L9.5 3Z" transform="translate(0 2)"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </footer><p class="page-hint">Open here · ⌘ / Ctrl + click for a new tab · Use the overlapping tabs button to return to a tracked preview.</p>
+    </div>
+  </main>
+  <dialog id="rename-dialog"><form id="rename-form"><h2>Rename worktree</h2><label for="rename-name">Display name</label><input id="rename-name" maxlength="160" required><p>Shared with the agent on its next context check.</p><div id="rename-error" role="alert" hidden></div><button type="button" id="follow" class="text-button">Follow agent name</button><div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button id="save" type="submit" class="primary">Save name</button></div></form></dialog>
+  <dialog id="remove-dialog"><form id="remove-form"><h2>Stop and remove?</h2><p id="remove-detail"></p><ul id="remove-services"></ul><p>Worktree files will be kept. Starting a preview through your agent can add the entry again.</p><div id="remove-error" role="alert" hidden></div><div class="dialog-actions"><button type="button" id="remove-cancel">Cancel</button><button id="remove-confirm" type="submit" class="primary">Stop and remove</button></div></form></dialog>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

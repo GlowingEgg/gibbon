@@ -52,3 +52,11 @@ The live browser check verified collapse across reload, search reveal/restoratio
 Unavailable servers show a small Start triangle. It runs the command saved by the agent for that exact service; entries without a recipe have a disabled triangle with an explanatory tooltip. Starting disables Open until the helper verifies both the new process group and HTTP response. Progress and errors stay with the row; the error tooltip includes the private log path.
 
 The worktree trash control opens a confirmation that lists its registered servers and explicitly says files are kept. Cancel has initial focus. Confirming keeps the row visible as “Stopping servers…” until the helper verifies the stop and removes its metadata. A failed stop keeps the entry and its diagnostic. Removed entries stay excluded from automatic discovery until an agent explicitly registers them again.
+
+## Full-page surface — December 9
+
+The compact popup keeps its original proportions and adds a quiet Full page link. The dashboard places a readable, naturally scrolling project column beside the existing backlit gibbon artwork. On narrower screens the artwork becomes a shallow top crop and row controls move beneath wrapping names. There is no restored product-title row or banner copy. Both surfaces share the same renderer, dialogs and preferences.
+
+The main page and optional companion page use the same bundled dashboard resources. Search has no page autofocus; visible/hidden refresh scheduling and keyboard-focus retention account for long-lived tabs. The overlapping-tabs control returns to a tracked current-generation preview; the primary selection consumes the dashboard tab. See [decisions and mode setup](new-tab.md).
+
+Actual extension screenshots were inspected at 1440 px and 320 px, with no horizontal overflow also checked at 1024/768/390 px. The separate browser suite exercised both popup and dashboard against a disposable real registry, including rename, collapse/reorder, search, secondary services, start failure/retry and removal. Reference captures: [wide dashboard](dashboard-wide.png) and [narrow dashboard](dashboard-narrow.png).

@@ -26,11 +26,11 @@ export function reconcileTabs(api) {
   queue = work.catch(() => {});
   return work;
 }
-export function openPreview(api, environmentId, service, newTab = false) {
+export function openPreview(api, environmentId, service, newTab = false, source = null) {
   const work = queue.then(async () => {
     validTarget(service.url);
     let entries = await reconcile(api);
-    if (!newTab) {
+    if (!newTab && !source) {
       const candidates = entries.filter(t => t.environmentId === environmentId && t.serviceId === service.id && t.generationId === service.generationId).sort((a,b) => b.lastUsed - a.lastUsed);
       for (const entry of candidates) {
         try {
@@ -43,13 +43,21 @@ export function openPreview(api, environmentId, service, newTab = false) {
         } catch { /* A concurrently closed tab is replaced below. */ }
       }
     }
-    const tab = await api.tabs.create({ url: service.url, active: true });
+    let tab;
+    if (source && !newTab) {
+      // Recheck at the last moment. Never replace an app tab or an address-bar
+      // navigation that won the race while the helper snapshot was loading.
+      const current = await api.tabs.get(source.tabId);
+      const allowed = url => url === source.url || (source.newTab && url === 'chrome://newtab/');
+      if (!allowed(current.url) || (current.pendingUrl && !allowed(current.pendingUrl))) throw new Error('This tab has navigated away from Gibbon. Open the preview again from Gibbon.');
+      tab = await api.tabs.update(current.id, { url: service.url, active: true });
+    } else tab = await api.tabs.create({ url: service.url, active: true });
     // Re-read after creation because onUpdated may have reconciled in the meantime.
     entries = await tabState(api);
     entries.push({ environmentId, serviceId: service.id, generationId: service.generationId, tabId: tab.id, url: service.url, lastUsed: Date.now() });
     await api.storage.session.set({ [KEY]: entries });
     await recent(api, environmentId);
-    return { outcome: 'opened', tabId: tab.id };
+    return { outcome: source && !newTab ? 'navigated' : 'opened', tabId: tab.id };
   });
   queue = work.catch(() => {});
   return work;

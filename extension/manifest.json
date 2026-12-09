@@ -33,5 +33,14 @@
       },
       "description": "Open Gibbon"
     }
+  },
+  "externally_connectable": {
+    "ids": [
+      "appeggkgbfhamjfnbcfhfkbagooinahg"
+    ]
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": true
   }
 }

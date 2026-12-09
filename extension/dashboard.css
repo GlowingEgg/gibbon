@@ -1,0 +1,58 @@
+/* A reading surface beside the canopy, rather than a widened popup. */
+html { width: 100%; min-height: 100%; }
+body { min-height: 100vh; font-size: 14px; }
+.canopy-art { position: fixed; inset: 0 auto 0 0; width: 33%; overflow: hidden; background: #121212; }
+.canopy-art img { width: 100%; height: 100%; object-fit: cover; object-position: 79% 50%; }
+.canopy-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 75%, #fff); }
+main { margin-left: 33%; }
+.workspace { max-width: 1020px; margin: auto; padding: clamp(32px, 6vh, 88px) clamp(24px, 4vw, 72px) 24px; }
+.compact-toolbar { margin-bottom: 36px; }
+.search-wrap { height: 48px; border-color: #aaa; border-radius: 7px; gap: 14px; padding-inline: 16px; }
+.search-wrap input { font-size: 15px; }
+#previews { max-height: none; overflow: visible; }
+.project-group, .project-group + .project-group { margin-top: 32px; }
+.section-label { gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.project-heading { max-width: calc(100% - 160px); font-size: clamp(24px, 2vw, 31px); letter-spacing: -.7px; }
+.project-toggle > span { white-space: normal; overflow-wrap: anywhere; }
+.project-count { font-size: 11px; }
+.project-path { font-size: 11px; margin-bottom: 12px; }
+.preview { padding-inline: 14px; }
+.preview-top { min-height: 76px; gap: 16px; }
+.open-preview { gap: 16px; padding-block: 16px; }
+.preview h3 { white-space: normal; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; font-weight: 550; letter-spacing: -.2px; }
+.url { margin-top: 3px; font-size: 12px; }
+.icon-button { width: 28px; height: 32px; }
+.jump-button { color: #555; }
+.services { padding: 0 0 13px 55px; }
+.service-link { min-height: 32px; gap: 10px; }
+.service-link .url, .service-name { font-size: 12px; }
+.service-name { max-width: 140px; }
+.sync-line, .lifecycle-message { padding: 0 0 12px 55px; font-size: 11px; }
+footer { margin-top: 32px; min-height: 60px; }
+.page-hint { margin: 8px 0 0; color: #666; font-size: 11px; line-height: 1.7; }
+.empty-state { padding: 48px 0; }
+.empty-state h2 { font-size: 30px; }
+.empty-state p { font-size: 13px; }
+.empty-state code { max-width: 420px; font-size: 12px; }
+@media (min-width: 1600px) { .canopy-art { width: 38%; } main { margin-left: 38%; } }
+@media (max-width: 1000px) { .canopy-art { width: 24%; } main { margin-left: 24%; } .workspace { padding-inline: 28px; } }
+@media (max-width: 720px) {
+  .canopy-art { position: relative; width: 100%; height: 160px; }
+  .canopy-art img { object-position: 75% 48%; }
+  .canopy-art::after { background: linear-gradient(0deg, #fff, transparent 50%); }
+  main { margin-left: 0; }
+  .workspace { padding: 8px 20px 24px; }
+  .compact-toolbar { margin-bottom: 24px; }
+  .preview-top { flex-wrap: wrap; gap: 0; padding-bottom: 10px; }
+  .open-preview { flex-basis: 100%; padding-bottom: 8px; }
+  .row-actions { margin-left: 55px; }
+  .rename-button, .remove-button, .project-move { opacity: 1; }
+  .project-heading { max-width: 100%; flex: 1; font-size: 25px; }
+  .project-rule { display: none; }
+  .project-count { font-size: 10px; }
+  .section-label { gap: 8px; }
+  .services { padding-left: 55px; }
+  .service-link { flex-wrap: wrap; }
+  .service-link .url { flex-basis: 100%; order: 2; margin-top: 0; }
+  .sync-line { flex-wrap: wrap; }
+}

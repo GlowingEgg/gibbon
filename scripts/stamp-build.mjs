@@ -5,7 +5,7 @@ async function files(dir) {
   return (await Promise.all(entries.map(e => e.isDirectory() ? files(`${dir}/${e.name}`) : `${dir}/${e.name}`))).flat();
 }
 const hash = createHash('sha256');
-for (const path of ['package.json', 'package-lock.json', 'tsconfig.json', ...await files('src'), ...await files('extension'), ...await files('integrations'), ...await files('scripts')].sort()) {
+for (const path of ['package.json', 'package-lock.json', 'tsconfig.json', ...await files('src'), ...await files('extension'), ...await files('extension-new-tab'), ...await files('integrations'), ...await files('scripts')].sort()) {
   hash.update(path).update('\0').update(await readFile(path)).update('\0');
 }
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));

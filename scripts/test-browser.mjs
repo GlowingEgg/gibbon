@@ -7,6 +7,7 @@ import { extname, join } from 'node:path';
 import { fixtureRegistry } from './fixture.mjs';
 import { rpcRequest } from '../dist/transport.js';
 import { execFileSync } from 'node:child_process';
+const fullPage=process.argv.includes('--page');
 const lifecycle={starts:0,stops:0,stoppedServices:[],failNext:true};
 const fixture = await fixtureRegistry({actions:{
   start:async(_service,env,logPath,onSpawn)=>{lifecycle.starts++;if(lifecycle.failNext){lifecycle.failNext=false;throw new Error('Fixture startup failed');}const run={pid:2147483000,startIdentity:'fixture-launcher',logPath};onSpawn(run);return {owner:{pid:2147483001,startIdentity:'fixture-listener',groupId:run.pid,cwd:env.worktreePath},run,httpStatus:200};},
@@ -20,16 +21,18 @@ try {
   await fixture.call('register_service',{environmentId:extra.environment.id,url:'http://localhost:4320'});
   const api=await fixture.call('register_service',{environmentId:fixture.a.environment.id,url:'http://localhost:4319',serviceKey:'api',displayName:'API'});
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 448, height: 690 }, deviceScaleFactor: 2 });
+  const context = await browser.newContext({ viewport: { width: fullPage?1440:448, height: fullPage?1000:690 }, deviceScaleFactor: 2 });
   const page = await context.newPage();
   const errors = []; page.on('pageerror',e=>errors.push(e.message));
-  const opened=[];
+  const opened=[];let snapshots=0;
   const storage={recent:{}};
   await page.exposeBinding('testStorageGet',async()=>storage);
   await page.exposeBinding('testStorageSet',async(_source,values)=>Object.assign(storage,values));
   await page.exposeBinding('testMessage', async (_source,message) => {
     try {
-      if(message.type==='snapshot') return {ok:true,result:{...(await fixture.call('list_environments',{})),tabState:[]}};
+      if(message.type==='preferences')return {ok:true,result:storage};
+      if(message.type==='saveProjectView'){storage.projectView=message.projectView;return {ok:true,result:{}};}
+      if(message.type==='snapshot') {snapshots++;return {ok:true,result:{...(await fixture.call('list_environments',{})),tabState:[]}};}
       if(message.type==='rename') return await fixture.registry.handle(rpcRequest('rename_environment',{environmentId:message.environmentId,name:message.name,expectedRevision:message.expectedRevision},'browser'));
       if(message.type==='start')return await fixture.registry.handle(rpcRequest('start_service',{serviceId:message.serviceId,generationId:message.generationId,launchId:message.launchId},'browser'));
       if(message.type==='remove')return await fixture.registry.handle(rpcRequest('remove_environment',{environmentId:message.environmentId,expectedRevision:message.expectedRevision,services:message.services},'browser'));
@@ -39,15 +42,15 @@ try {
   });
   await page.addInitScript(() => {
     // Only this isolated test page gets the adapter; it is never bundled into the extension.
-    window.chrome={runtime:{sendMessage:async message=>{const reply=await window.testMessage(message);if(message.type==='open')window.lastTestOpen=message;return reply;}},storage:{local:{get:async()=>window.testStorageGet(),set:async values=>window.testStorageSet(values)}}};
+    window.chrome={runtime:{sendMessage:async (_id,message)=>{const reply=await window.testMessage(message);if(message.type==='open')window.lastTestOpen=message;return reply;}},storage:{local:{get:async()=>window.testStorageGet(),set:async values=>window.testStorageSet(values)}}};
     window.close=()=>{};
   });
   await page.route('http://gibbon.test/**',async route=>{
     const path = new URL(route.request().url()).pathname.slice(1) || 'popup.html';
-    if(!['popup.html','popup.css','popup.js','model.js','assets/canopy.png'].includes(path))return route.abort();
+    if(!['dashboard.html','dashboard.css','popup.html','popup.css','popup.js','model.js','client.js','identity.js','assets/canopy.png'].includes(path))return route.abort();
     await route.fulfill({body:await readFile(join('extension',path)),contentType:({'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png'})[extname(path)]});
   });
-  await page.goto('http://gibbon.test/popup.html');
+  await page.goto('http://gibbon.test/'+(fullPage?'dashboard.html':'popup.html'));
   await page.getByRole('heading',{name:'Fix document uploads',exact:true}).waitFor();
   assert.equal(await page.locator('.preview').count(),3);
   assert.equal(await page.locator('.project-group').count(),2);
@@ -55,7 +58,7 @@ try {
   assert.equal(await page.locator('select').count(),0);
   assert.equal(await page.locator('.open-preview').count(),3);
   assert.equal(await page.locator('.service-link').count(),1);
-  assert.equal(await page.locator('#search').evaluate(e=>document.activeElement===e),true);
+  assert.equal(await page.locator('#search').evaluate(e=>document.activeElement===e),!fullPage);
   await page.getByRole('button',{name:'Collapse app',exact:true}).click();
   assert.equal(await page.locator('.preview').count(),1);
   assert.equal(await page.getByRole('button',{name:'Expand app',exact:true}).getAttribute('aria-expanded'),'false');
@@ -82,7 +85,21 @@ try {
   await page.getByRole('button',{name:'Expand other-project',exact:true}).click();
   await page.locator('#search').focus();
   await mkdir('.test-output',{recursive:true});
-  await page.screenshot({path:'.test-output/popup.png'});
+  await page.screenshot({path:fullPage?'.test-output/dashboard.png':'.test-output/popup.png'});
+  // Hidden dashboard tabs must not keep polling the helper. On visibility,
+  // refresh immediately; a periodic render must retain keyboard action focus.
+  if(fullPage) {
+    await page.clock.install();
+    await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
+    const before=snapshots;await page.clock.fastForward(60000);assert.equal(snapshots,before);
+    await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+    await page.waitForFunction(()=>document.querySelectorAll('.preview').length===3);
+    assert.ok(snapshots>before);
+    const button=page.getByRole('button',{name:'Rename Fix document uploads',exact:true});await button.focus();
+    await page.clock.fastForward(16000);
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Rename Fix document uploads');
+    await page.clock.resume();await page.locator('#search').focus();
+  }
   await page.locator('#search').press('ArrowDown');
   assert.equal(await page.locator('.preview.selected').getAttribute('data-id'),fixture.a.environment.id);
   await page.getByRole('button',{name:'Open API for Redesign the dashboard',exact:true}).click();
@@ -127,5 +144,5 @@ try {
   assert.equal(lifecycle.stops,1);assert.equal(lifecycle.stoppedServices.length,2);
   assert.equal((await fixture.call('get_context',{cwd:fixture.main})).environment,null);
   assert.deepEqual(errors,[]);
-  console.log('Passed: popup renders real worktrees, rename reaches the exact agent inbox, acknowledgment persists, search and keyboard opening select the right preview. Screenshot: .test-output/popup.png');
+  console.log(`Passed: ${fullPage?'full-page dashboard':'popup'} renders real worktrees; collapse/order/search, rename/inbox, primary/secondary opening, Start failure/retry and Cancel/Stop-and-remove pass.${fullPage?' Hidden refresh and focus retention pass.':''}`);
 } finally {await browser?.close();await fixture.cleanup();}

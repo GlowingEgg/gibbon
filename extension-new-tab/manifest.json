@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Gibbon — optional New Tab",
+  "version": "0.3.0",
+  "description": "Use Gibbon worktree previews as your New Tab page. Requires the main Gibbon extension.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyVtQstYG7aV6fi2FBushZcnkPgyF5VYeo++3y6wGmDa8bVSSU5Qptwx5o5CHL9yXCS7bzk5OuR1I6ur74UhnqvUZJrpfIkcXYyZUDEBvzkYwVeI56jREcwnJ+gSl5wZO9kPPXJvfwIj5b4ZIISMilBknoIWJnLIjXIFo7R1gWlRwFJdldtomQxCJ4m657WmObOb0eWQDVSJM6IIyFoHMNsi0phiJam56f7NS0M8sEDAefgNJHGssovnCCVnQBCbwnkvfZFbYVxEH6+mXcpSkzP4zfd0pnU+a9vY619QdB4DrpBhW/ZIiLgpCHldg44859fXj9S7IeO6YR7d9BQklmwIDAQAB",
+  "chrome_url_overrides": {
+    "newtab": "dashboard.html"
+  },
+  "background": {
+    "service_worker": "companion.js",
+    "type": "module"
+  },
+  "externally_connectable": {
+    "ids": [
+      "jineejpibeopkcbemdiflagjlmgnmhjl"
+    ]
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
