@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gibbon — worktree previews",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find named previews from your agent worktrees and open them in your own browser.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvaACJ4fM/pwiRB+MNzMTFM1yZDt+UUYanxMWSR70l6FdSmm62MV9ih68/yuKq5bN8Ra6MYYxPt5ruBETO6ZfxSiPrX/XzxvXH41vx/cPmFAul2KqRlvK7RGgz72DeGiOL6IO/NzZ2bX588K/cueQX5AP/01XjLL2YWvkWnP0ZnNc2uRvhBRZAgaTDD4CpgBIkddDcK5dYPncKafNcQDLYc6E8dTJXyyxt1SnXgkh18SaWzEsFCPJQzu8GPJ6YTNW8ipRL/qWfcAiy7ftlpiLJuNQGWS4b6aN+NPvF2FsWY8wUCpncClatD/IIbLhXudNzeFE3pv+omeZxiLCpxeOTwIDAQAB",
   "permissions": [

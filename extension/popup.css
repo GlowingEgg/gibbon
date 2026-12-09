@@ -70,11 +70,15 @@ ul { list-style: none; margin: 0; padding: 0; }
 .row-actions { display: flex; align-items: center; gap: 2px; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 27px; padding: 3px; border: 0; border-radius: 4px; background: none; }
 .icon-button svg { width: 17px; height: 17px; }
-.rename-button { color: #666; opacity: 0; transition: opacity .12s; }
-.preview:hover .rename-button, .preview:focus-within .rename-button { opacity: 1; }
+.rename-button, .remove-button { color: #666; opacity: 0; transition: opacity .12s; }
+.preview:hover .rename-button, .preview:focus-within .rename-button, .preview:hover .remove-button, .preview:focus-within .remove-button { opacity: 1; }
+.start-button { color: #333; }
+.start-button.starting { animation: starting-pulse 1s ease-in-out infinite alternate; }
+@keyframes starting-pulse { to { opacity: .3; } }
 .icon-button:hover { background: #0000000c; }
 .icon-button:disabled { opacity: .3; }
 .services { padding: 0 0 6px 52px; }
+.service-row { display: flex; align-items: center; gap: 4px; }
 .service-link { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 23px; padding: 2px 0; border: 0; background: none; text-align: left; font-size: 10px; }
 .service-link .url { flex: 1; font-size: 10px; }
 .service-name { max-width: 65px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; }
@@ -82,6 +86,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .service-link:hover:not(:disabled) .url { color: #080808; text-decoration: underline; text-underline-offset: 2px; }
 .service-link:disabled { opacity: .4; }
 .sync-line { display: flex; justify-content: space-between; gap: 8px; padding: 0 2px 6px 52px; color: #696969; font-size: 9px; }
+.lifecycle-message { padding: 0 2px 7px 52px; font-size: 10px; line-height: 1.5; color: #555; overflow-wrap: anywhere; }
+#remove-services { margin-top: 12px; font-size: 10px; color: #555; overflow-wrap: anywhere; }
+#remove-services li { padding: 3px 0; }
+#remove-error { margin-top: 10px; font-size: 11px; }
 .empty-state { padding: 28px 12px; }
 .empty-state h2 { margin: 0; font: 500 22px/1.2 var(--serif); letter-spacing: -.5px; }
 .empty-state p { margin: 12px 0 16px; color: var(--muted); font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -107,7 +115,7 @@ dialog p { margin: 12px 0 0; color: #666; font-size: 11px; line-height: 1.6; }
 #rename-error { padding-top: 10px; color: #222; font-size: 11px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media (max-width: 380px) { .workspace { padding-inline: 14px; } .project-heading { max-width: 55%; font-size: 20px; } .section-label { gap: 9px; } .open-preview { gap: 10px; } .services,.sync-line { padding-left: 44px; } }
 
-@media (hover: none) { .rename-button, .project-move { opacity: 1; } .project-move:disabled { opacity: .25; } }
+@media (hover: none) { .rename-button, .remove-button, .project-move { opacity: 1; } .project-move:disabled { opacity: .25; } }

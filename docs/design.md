@@ -7,7 +7,7 @@ The supplied `gibbon-ui.png` is the visual reference, with `glyph.png` supplying
 - White paper (`#fff`), near-black text (`#101010`), gray secondary text (`#5e5e5e`), gray rules (`#c8c8c8`), and a pale gray selection (`#ededed`) with a 3 px black rail.
 - Georgia for project headings; system sans serif for worktree names, URLs, controls, and counts.
 - A 448 px popup, 60 px square backlit vignette beside outlined search, collapsible project lists, compact worktree rows, and a quiet keyboard/settings footer. The list scrolls within a 440 px limit so a full popup stays within 600 px. The document sets its own width instead of limiting itself to Chrome's initial popup viewport.
-- Branch, open, rename, search, collapse, project-order, settings, and keyboard symbols use monochrome SVGs. Rename and ordering controls appear on hover/focus and remain visible on devices without hover.
+- Branch, open, start, remove, rename, search, collapse, project-order, settings, and keyboard symbols use monochrome SVGs. Rename, remove, and ordering controls appear on hover/focus and remain visible on devices without hover. Start remains visible beside unavailable servers.
 - Primary server URLs sit directly below worktree names; additional services stay visible beneath the row. Health is conveyed through the dot, disabled state, and descriptive tooltip. Pinned aliases and pending notices remain supported.
 
 ## Assets
@@ -18,9 +18,9 @@ The supplied `gibbon-ui.png` is the visual reference, with `glyph.png` supplying
 
 ## Visual review
 
-The in-app browser rendered the actual popup HTML/CSS/JS with an isolated sample transport served from a temporary local preview. This checks the product surface without changing the real registry or opening application servers. The final screenshot is `docs/popup-preview.png`.
+The in-app browser rendered the actual popup HTML/CSS/JS with an isolated sample transport served from a temporary local preview. This checks the product surface without changing the real registry or opening application servers. The final screenshots are `docs/popup-preview.png` and `docs/remove-preview.png`.
 
-The reference and successive screenshots were inspected directly. The current compact popup was reviewed at 448 × 600, with the four-worktree example measuring about 417 px tall. It retains the fixed 448 px document width and the Chrome viewport-clamp fix.
+The reference and successive screenshots were inspected directly. The compact popup was reviewed at 448 × 600, with a four-worktree example measuring about 417 px tall. The lifecycle screenshot shows three sample worktrees in a 448 px wide surface. It retains the fixed document width and the Chrome viewport-clamp fix.
 
 | Comparison | Final result |
 | --- | --- |
@@ -33,7 +33,7 @@ The reference and successive screenshots were inspected directly. The current co
 
 The reference is a visual guideline rather than a raster overlay. Intentional differences are the requested missing branding/banner, the small vignette, collapse/order controls, spacing suited to a usable extension popup, hover/focus rename access, real pending/pinned notices, and extra rows when a worktree has multiple services.
 
-Verified in the live browser preview: grouping, search, keyboard selection, rename/save, primary and secondary server dispatch, and stopped-server disabling. The build, TypeScript check, syntax checks, and all 33 automated tests pass. The existing isolated Chromium UI test has been updated; this session's Chromium launch restriction remains separate from the successful in-app browser review.
+Verified in the live browser preview: grouping, search, keyboard selection, rename/save, primary and secondary server dispatch, stopped-server disabling, saved-command Start with pending/ready states, failed-start disabling and successful retry, missing-command disabling, removal cancellation, and confirmed removal with pending/completed states. The build, TypeScript check, syntax checks, and all 49 automated tests pass. The isolated Chromium UI test has also been updated; this session's Chromium launch restriction remains separate from the successful in-app browser review. The user reported that the separate real-process `npm run test:services` check passed from a normal Terminal.
 
 ## Project preferences
 
@@ -46,3 +46,9 @@ The live browser check verified collapse across reload, search reveal/restoratio
 ## Remembered server state
 
 “Outdated server” labels a stored listener whose process ownership can no longer be verified. Common causes are exit/restart, port reuse, a changed working directory, or unavailable process inspection. Opening is disabled so a stale registration cannot send the user to another app on the same port. Manually registered metadata remains until its worktree disappears or it is refreshed by explicit registration; listener discovery removes disappeared automatic services.
+
+## Server controls
+
+Unavailable servers show a small Start triangle. It runs the command saved by the agent for that exact service; entries without a recipe have a disabled triangle with an explanatory tooltip. Starting disables Open until the helper verifies both the new process group and HTTP response. Progress and errors stay with the row; the error tooltip includes the private log path.
+
+The worktree trash control opens a confirmation that lists its registered servers and explicitly says files are kept. Cancel has initial focus. Confirming keeps the row visible as “Stopping servers…” until the helper verifies the stop and removes its metadata. A failed stop keeps the entry and its diagnostic. Removed entries stay excluded from automatic discovery until an agent explicitly registers them again.

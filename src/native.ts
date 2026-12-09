@@ -1,4 +1,4 @@
-import { HOST_NAME, MAX_BYTES, Fault, failure, envelope, methods, mutations, type Reply } from './protocol.js';
+import { HOST_NAME, MAX_BYTES, Fault, failure, envelope, methods, mutations, pickerMethods, type Reply } from './protocol.js';
 import { ensureDaemon, exchange } from './transport.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -35,7 +35,6 @@ export class FrameReader {
 export async function nativeHost(origin: string | undefined) {
   if (origin !== `chrome-extension://${extensionId()}/`) throw new Fault('PERMISSION_DENIED', `This ${HOST_NAME} host only accepts its configured Chrome extension.`);
   const reader = new FrameReader();
-  const allowed = new Set(['ping', 'list_environments', 'rename_environment', 'doctor']);
   let chain = Promise.resolve();
   let failed = false;
   process.stdin.on('data', (chunk: Buffer) => {
@@ -46,7 +45,7 @@ export async function nativeHost(origin: string | undefined) {
           let reply: Reply;
           try {
             const req = envelope.parse(raw);
-            if (!allowed.has(req.method)) throw new Fault('PERMISSION_DENIED', 'This operation is not available to the browser.');
+            if (!pickerMethods.has(req.method)) throw new Fault('PERMISSION_DENIED', 'This operation is not available to the browser.');
             methods[req.method].parse(req.params);
             if (mutations.has(req.method) && !req.idempotencyKey) throw new Fault('INVALID_REQUEST', 'A mutation key is required.');
             req.actor = 'browser';

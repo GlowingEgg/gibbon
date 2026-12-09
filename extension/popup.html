@@ -17,6 +17,7 @@
     </div>
   </main>
   <dialog id="rename-dialog"><form id="rename-form"><h2>Rename worktree</h2><label for="rename-name">Display name</label><input id="rename-name" maxlength="160" required><p>Shared with the agent on its next context check.</p><div id="rename-error" role="alert" hidden></div><button type="button" id="follow" class="text-button">Follow agent name</button><div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button id="save" type="submit" class="primary">Save name</button></div></form></dialog>
+  <dialog id="remove-dialog"><form id="remove-form"><h2>Stop and remove?</h2><p id="remove-detail"></p><ul id="remove-services"></ul><p>Worktree files will be kept. Starting a preview through your agent can add the entry again.</p><div id="remove-error" role="alert" hidden></div><div class="dialog-actions"><button type="button" id="remove-cancel">Cancel</button><button id="remove-confirm" type="submit" class="primary">Stop and remove</button></div></form></dialog>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

@@ -29,6 +29,9 @@ export async function processIdentity(pid: number): Promise<string | null> {
 export async function processCommand(pid: number): Promise<string | null> {
   try { return await command('ps', ['-p', String(pid), '-o', 'command=']); } catch { return null; }
 }
+export async function processGroup(pid: number): Promise<number | null> {
+  try { const value=Number(await command('ps',['-p',String(pid),'-o','pgid='])); return value>0?value:null; } catch { return null; }
+}
 export async function verifiedOwner(pid: number, url: string, worktreePath: string): Promise<Owner | null> {
   try {
     const startIdentity = await processIdentity(pid);
@@ -43,8 +46,9 @@ export async function verifiedOwner(pid: number, url: string, worktreePath: stri
     const cwd = await realpath(path);
     if (cwd !== worktreePath && !cwd.startsWith(worktreePath + sep)) return null;
     if ((await identify(cwd)).worktreePath !== worktreePath) return null;
+    const groupId = await processGroup(pid);
     if (await processIdentity(pid) !== startIdentity) return null;
-    return { pid, startIdentity, cwd };
+    return { pid, startIdentity, cwd, ...(groupId ? { groupId } : {}) };
   } catch { return null; }
 }
 

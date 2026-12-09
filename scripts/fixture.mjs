@@ -15,9 +15,9 @@ export async function worktrees(prefix = 'gibbon-fixture-') {
   git('worktree','add','-b','fix/uploads',other);
   return { directory, main, other, cleanup: () => rm(directory,{recursive:true,force:true}) };
 }
-export async function fixtureRegistry() {
+export async function fixtureRegistry(options = {}) {
   const trees = await worktrees();
-  const registry = new Registry(join(trees.directory, 'state/registry.sqlite'));
+  const registry = new Registry(join(trees.directory, 'state/registry.sqlite'),options.actions);
   const call = async (method, params) => (await registry.handle(rpcRequest(method, params, 'agent'))).result;
   const a = await call('register_environment',{cwd:trees.main,suggestedName:'Redesign the dashboard',registrationKey:'fixture-a',harness:'claude'});
   const b = await call('register_environment',{cwd:trees.other,suggestedName:'Fix document uploads',registrationKey:'fixture-b',harness:'codex'});

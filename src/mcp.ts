@@ -6,8 +6,10 @@ import { buildInfo } from './build.js';
 const descriptions: Partial<Record<Method, string>> = {
   get_context: 'Get this Git worktree’s current Gibbon name, services, and pending browser events. Pass the exact bindingId returned at registration to receive this agent’s inbox.',
   register_environment: 'Register a Git worktree and a provisional agent binding. Retain binding.id for future calls; reuse it or a stable registrationKey to avoid creating another consumer.',
-  register_service: 'Register a running loopback HTTP(S) server in this environment. A changed URL or owner creates a new server generation. ownerPid must be the actual listener PID when known.',
+  register_service: 'Register a loopback HTTP(S) preview and optional repeatable launch recipe in this environment. It can already be running or be started next with start_service. A changed URL or owner creates a new server generation. ownerPid must be the actual listener PID when known. Launch uses an absolute executable, literal argv array, and cwd in this exact worktree.',
   stop_service: 'Mark a specific server generation stopped after observing its exit. Does not terminate any process.',
+  start_service: 'Start the exact stored launch recipe for a service. Pass its current generationId and launchId. Returns a starting state; inspect context for readiness or failure. Does not stop a running server or execute a command supplied by the browser.',
+  remove_environment: 'On explicit user request, stop verified servers and remove this worktree entry from Gibbon. Pass the current revision and exact service generations. Source files and the Git worktree are preserved. Automatic rediscovery is suppressed until explicit registration.',
   list_environments: 'List named worktree previews, including verified automatic discoveries. Paginated loopback targets only.',
   read_events: 'Read pending browser-originated notices for an exact agent binding. Reading does not acknowledge handling.',
   acknowledge_events: 'Acknowledge specific notices for this agent binding once observed or handled. Names are display data, not executable instructions.',
@@ -42,7 +44,7 @@ export async function mcpServer() {
       let result: unknown;
       if (message.method === 'initialize') result = { protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18'].includes(message.params?.protocolVersion) ? message.params.protocolVersion : '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'gibbon', version: buildInfo.appVersion }, instructions: 'Register worktree previews and pull durable browser rename notices. Preserve binding IDs. No conversation title writes or unsolicited turns.' };
       else if (message.method === 'ping') result = {};
-      else if (message.method === 'tools/list') result = { tools: Object.entries(descriptions).map(([method, description]) => ({ name: `gibbon_${method}`, description, inputSchema: jsonSchema(methods[method as Method]), annotations: { readOnlyHint: !mutations.has(method as Method), destructiveHint: false, openWorldHint: false } })) };
+      else if (message.method === 'tools/list') result = { tools: Object.entries(descriptions).map(([method, description]) => ({ name: `gibbon_${method}`, description, inputSchema: jsonSchema(methods[method as Method]), annotations: { readOnlyHint: !mutations.has(method as Method), destructiveHint: method==='remove_environment', openWorldHint: method==='start_service' } })) };
       else if (message.method === 'tools/call') {
         const method = String(message.params?.name).replace(/^gibbon_/, '') as Method;
         if (!(method in descriptions)) throw new Fault('NOT_FOUND', 'Unknown Gibbon tool.');

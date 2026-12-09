@@ -60,7 +60,7 @@ Deleted or recreated worktree identities are removed from registry metadata, inc
   --json
 ```
 
-The cwd must be a Git checkout/worktree. Use the actual listener PID, or omit `--owner-pid` if unknown. Gibbon registers existing servers; start them with the project’s normal dev command. Multiple services use `service register --environment ID --key api --name API --url URL`.
+The cwd must be a Git checkout/worktree. Use the actual listener PID, or omit `--owner-pid` if unknown. Existing servers can be registered as above, or launched through the helper with a saved recipe below. Multiple services use `service register --environment ID --key api --name API --url URL`.
 
 Save the returned **binding.id** in the agent’s context. Reuse it with `--binding` on later registration/context calls, or supply a unique stable `--registration-key` for that agent session. A registration without either creates a separate consumer; a cwd alone never claims a particular conversation.
 
@@ -71,6 +71,34 @@ Save the returned **binding.id** in the agent’s context. Reuse it with `--bind
 ```
 
 A browser alias survives restarts and routine agent registration. **Follow agent name** clears it. “Agent update pending” means the notice is durable and hasn’t been handled by every bound consumer. Idle agents aren’t woken up. Conversation-title changes are unsupported in this version.
+
+## Start previews from Chrome
+
+An agent registers the actual foreground start command with the preview. For example, when this matches the project's real dev script:
+
+```sh
+./bin/gibbon register --cwd /path/to/worktree --name "Fix uploads" \
+  --url http://localhost:4317 \
+  --launch '["npm","run","dev","--","--port","4317"]' --json
+```
+
+The CLI resolves the executable to an absolute path. Arguments are passed directly, with no shell interpretation. `--launch-cwd` supports a package subdirectory in the same exact Git worktree. Match the real command and fixed port; discovery cannot infer a repeatable recipe. Existing entries need an agent to register one once. Future ordinary preview requests are instructed to save one automatically through the updated skill.
+
+The play button on a stopped/outdated preview starts that stored recipe. Hover it to inspect the command and cwd. A disabled button means no recipe is saved. Starting returns immediately and shows progress; readiness requires a verified listener in the launched process group and an HTTP response. Startup failures retain the entry, recipe, error, and private log path. An occupied port is reused only when it is already a verified healthy server for this exact worktree; otherwise startup fails without launching a duplicate.
+
+The helper's detached process group outlives agent sessions, Chrome, and routine helper restarts. It does not respawn servers automatically forever. Start without Chrome using the returned handles:
+
+```sh
+./bin/gibbon service start --service SERVICE_ID --generation GENERATION_ID --launch-id LAUNCH_ID --json
+```
+
+## Stop and remove entries
+
+Hover a worktree row and click the trash icon. The confirmation names its registered servers. **Stop and remove** stops verified server processes and removes the Gibbon entry; it does not delete the Git worktree or files. Gibbon-owned launches stop as their verified process group; externally started previews stop only by verified listener PID, so the parent terminal/agent is not terminated.
+
+If ownership cannot be established, a server ignores SIGTERM, or a parent watcher respawns it, the entry remains with an error. Removed worktree identities are excluded from automatic discovery until an agent explicitly registers them again. In-flight health checks cannot restore removed entries. An explicit later registration creates a fresh binding; an old retained binding no longer has an inbox.
+
+CLI equivalents are `./bin/gibbon remove ENVIRONMENT_ID --dry-run --json` to review targets and `./bin/gibbon remove ENVIRONMENT_ID --json` to request stop/removal. `service stop` retains its earlier meaning: record an observed generation exit without sending signals.
 
 ## Chrome behavior
 
@@ -117,6 +145,7 @@ npm test               # SQLite, real Git worktrees, identity, retry/conflict, i
 npm run test:smoke     # Real Unix socket, two HTTP processes, native bridge, rename, restart, inbox/ack
 npm run test:browser   # Isolated Chromium popup UI + real registry, with a test-only transport adapter
 npm run test:discovery # Live listener discovery without explicit registration, disappearance, missing worktree cleanup
+npm run test:services  # Real detached framework child, HTTP verification, reuse, stop/remove, files preserved
 ./bin/gibbon doctor --json
 ```
 

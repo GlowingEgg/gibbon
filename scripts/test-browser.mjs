@@ -7,7 +7,11 @@ import { extname, join } from 'node:path';
 import { fixtureRegistry } from './fixture.mjs';
 import { rpcRequest } from '../dist/transport.js';
 import { execFileSync } from 'node:child_process';
-const fixture = await fixtureRegistry();
+const lifecycle={starts:0,stops:0,stoppedServices:[],failNext:true};
+const fixture = await fixtureRegistry({actions:{
+  start:async(_service,env,logPath,onSpawn)=>{lifecycle.starts++;if(lifecycle.failNext){lifecycle.failNext=false;throw new Error('Fixture startup failed');}const run={pid:2147483000,startIdentity:'fixture-launcher',logPath};onSpawn(run);return {owner:{pid:2147483001,startIdentity:'fixture-listener',groupId:run.pid,cwd:env.worktreePath},run,httpStatus:200};},
+  stop:async services=>{lifecycle.stops++;lifecycle.stoppedServices=services.map(s=>s.id);},
+}});
 let browser;
 try {
   const clone=join(fixture.directory,'other-project');
@@ -27,6 +31,8 @@ try {
     try {
       if(message.type==='snapshot') return {ok:true,result:{...(await fixture.call('list_environments',{})),tabState:[]}};
       if(message.type==='rename') return await fixture.registry.handle(rpcRequest('rename_environment',{environmentId:message.environmentId,name:message.name,expectedRevision:message.expectedRevision},'browser'));
+      if(message.type==='start')return await fixture.registry.handle(rpcRequest('start_service',{serviceId:message.serviceId,generationId:message.generationId,launchId:message.launchId},'browser'));
+      if(message.type==='remove')return await fixture.registry.handle(rpcRequest('remove_environment',{environmentId:message.environmentId,expectedRevision:message.expectedRevision,services:message.services},'browser'));
       if(message.type==='open'){opened.push(message);return {ok:true,result:{outcome:'opened'}};}
       return {ok:true,result:{}};
     }catch(error){return {ok:false,error:{code:error.code,message:error.message}};}
@@ -101,6 +107,25 @@ try {
   assert.equal(opened.at(-1).serviceId,(await fixture.call('get_context',{cwd:fixture.main})).environment.primaryServiceId);
   await page.locator('#search').fill('No matching task');
   await page.getByRole('heading',{name:'No matching previews'}).waitFor();
+  const contextNow=await fixture.call('get_context',{cwd:fixture.main});
+  const web=contextNow.environment.services.find(s=>s.id===contextNow.environment.primaryServiceId);
+  await fixture.call('register_service',{environmentId:fixture.a.environment.id,serviceKey:web.serviceKey,url:web.url,launch:{executable:process.execPath,args:['dev.js'],cwd:fixture.main}});
+  await fixture.call('stop_service',{serviceId:web.id,generationId:web.generationId});
+  await page.reload();
+  await page.getByRole('button',{name:'Start Web for Redesign the dashboard',exact:true}).click();
+  await page.getByText('Web: Fixture startup failed',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Open Web for Redesign the dashboard',exact:true}).isEnabled(),false);
+  await page.getByRole('button',{name:'Start Web for Redesign the dashboard',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Open Web for Redesign the dashboard"]')?.title.includes('HTTP reachable'));
+  assert.equal(lifecycle.starts,2);
+  await page.getByRole('button',{name:'Remove Redesign the dashboard from Gibbon',exact:true}).click();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(lifecycle.stops,0);
+  await page.getByRole('button',{name:'Remove Redesign the dashboard from Gibbon',exact:true}).click();
+  await page.getByRole('button',{name:'Stop and remove',exact:true}).click();
+  await page.waitForFunction(id=>![...document.querySelectorAll('.preview')].some(e=>e.dataset.id===id),fixture.a.environment.id);
+  assert.equal(lifecycle.stops,1);assert.equal(lifecycle.stoppedServices.length,2);
+  assert.equal((await fixture.call('get_context',{cwd:fixture.main})).environment,null);
   assert.deepEqual(errors,[]);
   console.log('Passed: popup renders real worktrees, rename reaches the exact agent inbox, acknowledgment persists, search and keyboard opening select the right preview. Screenshot: .test-output/popup.png');
 } finally {await browser?.close();await fixture.cleanup();}

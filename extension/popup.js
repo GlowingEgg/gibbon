@@ -1,6 +1,6 @@
 import { groupProjects, moveProject } from './model.js';
 const $ = id => document.getElementById(id);
-let environments = [], tabs = [], selectedId = null, renaming = null, recent = {}, loading = false;
+let environments = [], tabs = [], selectedId = null, renaming = null, removing = null, recent = {}, loading = false, lastLoaded = 0;
 let projectOrder = [], collapsedProjects = new Set();
 const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
 async function send(message) {
@@ -17,7 +17,7 @@ function saveProjectView() {
     $('notice').hidden=false; $('notice').textContent='Could not save project preferences. '+error.message;
   });
 }
-const canOpen = (e,s) => s && !e.missingWorktree && s.health !== 'stopped' && s.verification !== 'stale';
+const canOpen = (e,s) => s && !e.missingWorktree && e.removal?.status!=='stopping' && !s.startup && s.health !== 'stopped' && s.verification !== 'stale';
 function currentService(e) { const primary = e.services.find(s => s.id === e.primaryServiceId); return canOpen(e,primary) ? primary : e.services.find(s=>canOpen(e,s)) ?? primary ?? e.services[0]; }
 const icons = {
   branch: '<circle cx="6" cy="4" r="2.5"/><circle cx="6" cy="20" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 6.5v11M6 15c7 0 12-2.5 12-5.5"/>',
@@ -26,6 +26,8 @@ const icons = {
   caret: '<path d="m9 5 7 7-7 7"/>',
   up: '<path d="m6 14 6-6 6 6"/>',
   down: '<path d="m6 10 6 6 6-6"/>',
+  start: '<path d="m8 5 11 7-11 7Z"/>',
+  trash: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
 };
 function icon(name, className = '') {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -35,7 +37,23 @@ function icon(name, className = '') {
 }
 const displayUrl = s => s?.url.replace(/^https?:\/\//,'').replace(/\/$/,'') ?? 'Waiting for a preview';
 function serviceState(s) {
-  return !s ? 'No server registered' : s.health === 'stopped' ? 'Stopped' : s.verification === 'stale' ? 'Outdated server' : s.health === 'unreachable' ? 'Unreachable' : s.health === 'reachable' && s.verification === 'verified' ? 'HTTP reachable' : 'Unverified';
+  return !s ? 'No server registered' : s.startup?.status==='starting'?'Starting':s.startup?.status==='failed'?'Start failed':s.health === 'stopped' ? 'Stopped' : s.verification === 'stale' ? 'Outdated server' : s.health === 'unreachable' ? 'Unreachable' : s.health === 'reachable' && s.verification === 'verified' ? 'HTTP reachable' : 'Unverified';
+}
+function startControl(e,s) {
+  const button=el('button','icon-button start-button');button.type='button';
+  const starting=s.startup?.status==='starting';
+  button.setAttribute('aria-label',(starting?'Starting ':'Start ')+s.displayName+' for '+e.effectiveName);
+  button.title=starting?'Starting the saved command':s.launch?'Start '+s.displayName+'\n'+[s.launch.executable,...s.launch.args.map(a=>JSON.stringify(a))].join(' ')+'\n'+s.launch.cwd:'No saved start command. Ask your agent to register one.';
+  button.disabled=starting || !s.launch || !s.launchId || e.removal?.status==='stopping';
+  button.hidden=!starting && s.health==='reachable' && s.verification==='verified';
+  if(starting)button.classList.add('starting');button.append(icon('start'));
+  button.onclick=()=>{button.disabled=true;void startPreview(e,s);};return button;
+}
+async function startPreview(e,s) {
+  try {
+    const result=await send({type:'start',serviceId:s.id,generationId:s.generationId,launchId:s.launchId});
+    environments=environments.map(item=>item.id===e.id?result.environment:item);render();lastLoaded=0;void load();
+  }catch(error){$('notice').hidden=false;$('notice').textContent=error.message;void load();}
 }
 function render() {
   const active=document.activeElement;
@@ -97,16 +115,21 @@ function render() {
       const actions=el('div','row-actions'), renameButton=el('button','icon-button rename-button');
       renameButton.type='button'; renameButton.title='Rename '+e.effectiveName; renameButton.setAttribute('aria-label',renameButton.title);
       renameButton.append(icon('rename')); renameButton.onclick=()=>showRename(e);
+      renameButton.disabled=e.removal?.status==='stopping';
+      const removeButton=el('button','icon-button remove-button');removeButton.type='button';removeButton.setAttribute('aria-label','Remove '+e.effectiveName+' from Gibbon');
+      removeButton.title='Stop servers and remove '+e.effectiveName+' from Gibbon';removeButton.append(icon('trash'));
+      removeButton.disabled=e.removal?.status==='stopping' || e.services.some(s=>s.startup?.status==='starting');removeButton.onclick=()=>showRemove(e);
       const fresh=el('button','icon-button'); fresh.type='button'; fresh.title='Open '+e.effectiveName+' in a new tab'; fresh.setAttribute('aria-label',fresh.title);
       fresh.append(icon('arrow')); fresh.disabled=open.disabled; fresh.onclick=()=>openEnvironment(e,true);
-      actions.append(renameButton,fresh); top.append(actions); row.append(top);
+      if(service)actions.append(startControl(e,service));actions.append(renameButton,removeButton,fresh); top.append(actions); row.append(top);
       const secondary=e.services.filter(s=>s.id!==service?.id);
       if (secondary.length) {
         const services=el('div','services');
         for (const s of secondary) {
           const link=el('button','service-link'); link.type='button'; link.setAttribute('aria-label','Open '+s.displayName+' for '+e.effectiveName);
           link.title=s.url+' · '+serviceState(s); link.disabled=!canOpen(e,s); link.onclick=event=>openEnvironment(e,event.metaKey||event.ctrlKey,s);
-          link.append(el('span','service-name',s.displayName),el('span','url',displayUrl(s)),icon('arrow')); services.append(link);
+          link.append(el('span','service-name',s.displayName),el('span','url',displayUrl(s)),icon('arrow'));
+          const serviceRow=el('div','service-row');serviceRow.append(link,startControl(e,s));services.append(serviceRow);
         }
         row.append(services);
       }
@@ -114,6 +137,11 @@ function render() {
         const sync=el('div','sync-line');
         sync.append(el('span','',outdated?'Older tab preserved · opens current server':e.pendingAgentUpdates?'Agent update pending':''));
         if (e.aliasPinned) sync.append(el('span','','Name pinned')); row.append(sync);
+      }
+      if(e.removal)row.append(el('div','lifecycle-message',e.removal.status==='stopping'?'Stopping servers…':e.removal.error??'Could not remove this entry.'));
+      for(const s of e.services) if(s.startup) {
+        const message=el('div','lifecycle-message',s.startup.status==='starting'?'Starting '+s.displayName+'…':s.displayName+': '+s.startup.error);
+        if(s.startup.logPath)message.title='Log: '+s.startup.logPath;row.append(message);
       }
       row.onmouseenter=()=>{selectedId=e.id;markSelection();};
       list.append(row);
@@ -130,13 +158,14 @@ function markSelection(scroll = false) {
   for (const row of $('previews').querySelectorAll('.preview')) { row.classList.toggle('selected', row.dataset.id === selectedId); if (scroll && row.dataset.id === selectedId) row.scrollIntoView({ block: 'nearest' }); }
 }
 async function load() {
-  if (loading || $('rename-dialog').open) return;
+  if (loading || $('rename-dialog').open || $('remove-dialog').open) return;
   loading = true;
   try {
     let offset = 0; const all = []; let state;
     do { state = await send({ type: 'snapshot', offset }); all.push(...state.environments); offset = state.nextOffset; } while (state.hasMore && all.length < 1000);
     environments = all; tabs = state.tabState; $('offline').hidden = true;
     $('connection').textContent = 'Helper connected';
+    lastLoaded=Date.now();
     render();
   } catch (e) {
     $('connection').textContent = 'Helper unavailable';
@@ -153,6 +182,23 @@ function showRename(e) {
   renaming = e; $('rename-name').value = e.effectiveName; $('rename-error').hidden = true;
   $('rename-dialog').showModal(); $('rename-name').focus(); $('rename-name').select();
 }
+function showRemove(e) {
+  removing=e;$('remove-error').hidden=true;$('remove-detail').textContent='Stop the registered servers for “'+e.effectiveName+'” and remove its Gibbon entry?';
+  $('remove-services').replaceChildren(...e.services.map(s=>el('li','',s.displayName+' · '+s.url)));
+  $('remove-dialog').showModal();$('remove-cancel').focus();
+}
+async function removeEntry() {
+  $('remove-confirm').disabled=true;
+  try {
+    const result=await send({type:'remove',environmentId:removing.id,expectedRevision:removing.revision,services:removing.services.map(s=>({id:s.id,generationId:s.generationId}))});
+    environments=result.removed?environments.filter(e=>e.id!==removing.id):environments.map(e=>e.id===removing.id?result.environment:e);
+    $('remove-dialog').close();render();$('search').focus();lastLoaded=0;void load();
+  }catch(error){
+    if(error.code==='CONFLICT'){$('remove-dialog').close();$('notice').hidden=false;$('notice').textContent=error.message;lastLoaded=0;await load();}
+    else{$('remove-error').hidden=false;$('remove-error').textContent=error.message;}
+  }
+  finally{$('remove-confirm').disabled=false;}
+}
 async function rename(name) {
   $('save').disabled = true; $('follow').disabled = true;
   try {
@@ -167,6 +213,8 @@ async function rename(name) {
 $('rename-form').addEventListener('submit', e => { e.preventDefault(); const value = $('rename-name').value.trim(); if (value) void rename(value); });
 $('follow').onclick = () => rename(null);
 $('cancel').onclick = () => $('rename-dialog').close();
+$('remove-form').addEventListener('submit',event=>{event.preventDefault();void removeEntry();});
+$('remove-cancel').onclick=()=>$('remove-dialog').close();
 $('retry').onclick = load;
 $('search').addEventListener('input', () => { selectedId = null; render(); });
 $('search').addEventListener('keydown', e => {
@@ -181,4 +229,4 @@ recent = saved.recent ?? {};
 projectOrder=Array.isArray(saved.projectView?.order)?saved.projectView.order.filter(key=>typeof key==='string'):[];
 collapsedProjects=new Set(Array.isArray(saved.projectView?.collapsed)?saved.projectView.collapsed.filter(key=>typeof key==='string'):[]);
 await load(); $('search').focus();
-setInterval(load, 5000);
+setInterval(()=>{const pending=environments.some(e=>e.removal?.status==='stopping'||e.services.some(s=>s.startup?.status==='starting'));if(Date.now()-lastLoaded>=(pending?1000:5000))void load();},1000);

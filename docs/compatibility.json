@@ -23,18 +23,26 @@
     "missing/recreated worktree cleanup and dependent retry/inbox invalidation",
     "in-flight health cleanup race",
     "build mismatch detection",
-    "additive schema-1 cleanup migration"
+    "additive schema-1 cleanup migration",
+    "saved launch recipes, generation/hash checks, and browser command-write rejection",
+    "injected detached-launch ownership, duplicate-start prevention, and verified stop plans",
+    "asynchronous lifecycle persistence, retry handling, and removal suppression",
+    "production popup rendering and Start/Cancel/Stop-and-remove flows in the in-app browser with an isolated sample transport",
+    "49 automated tests"
   ],
   "blockedBySessionSandbox": [
     "Unix-socket binding/connections",
+    "TCP listener binding for the real managed-server lifecycle test",
     "Chromium process startup/Mach ports",
     "writes to protected root .git metadata",
     "home-directory installation refresh"
   ],
+  "userReportedVerification": [
+    "npm run test:services passed from a normal Terminal: detached launcher/framework child, real HTTP ownership, reuse without duplication, verified stop/removal, worktree file preservation, and discovery suppression"
+  ],
   "pendingManualVerification": [
     "installed Chrome extension connecting to native host",
     "live two-server smoke test",
-    "popup UI rendering in Chromium",
     "skill discovery and use in real Claude/Codex sessions",
     "live automatic discovery and cleanup with Chrome closed",
     "safe daemon restart preserving app servers",
@@ -47,11 +55,13 @@
     "conversationTitleWrites": false,
     "nextPromptHookInjection": false,
     "idleAgentTurns": false,
-    "managedServerLaunch": false,
+    "managedServerLaunch": true,
+    "stopAndRemoveEntries": true,
+    "savedLaunchCommands": true,
     "remoteTargets": false,
     "agentTriggeredBrowserFocus": false,
     "automaticLocalDiscovery": true,
     "automaticMissingWorktreeMetadataCleanup": true
   },
-  "appVersion": "0.2.0"
+  "appVersion": "0.3.0"
 }

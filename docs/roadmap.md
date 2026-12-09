@@ -6,7 +6,7 @@
 - Make discovered-server names and ownership/readiness states easier to read at a glance.
 - Review long paths, duplicate project names, many projects, empty states, loading, and errors.
 - Keep all service links visible and preserve user-pinned aliases.
-- Decide separately whether the picker should offer actual worktree archival/deletion, with an explicit reviewable action. Current cleanup removes only registry metadata.
+- Decide separately whether the picker should offer actual worktree archival/deletion, with an explicit reviewable action. Automatic cleanup removes only registry metadata; explicit Stop and remove also stops verified preview processes and preserves files.
 
 ## Then: an installed release for friends
 
@@ -25,6 +25,6 @@ Do not publish or begin the full packaging build during the current picker itera
 
 - Event/idempotency retention and compaction for long-lived installations.
 - Large listener inventories, discovery scheduling/backoff, named URLs/proxies, and local HTTPS ergonomics.
-- Better lifecycle controls only with clear worktree/process ownership and a concrete user action.
+- Extend the saved-recipe start and verified stop/remove controls with log rotation, more launch environments, and optional user-controlled restart policies.
 - Evidence-based public harness integrations for richer task/session metadata. No private database writes or invented conversation-title APIs.
 - Windows/Linux support and release testing once the macOS install is solid.
