@@ -32,7 +32,7 @@ The normal source install still needs the native helper and matching main-extens
 
 ## Page and tab behavior
 
-The dashboard uses a responsive reading column beside the existing backlit canopy artwork, with a smaller top crop on narrow screens. Project/task names wrap; popup sizing stays fixed at 448 px. No product-title header or marketing banner copy has returned. Rename, collapse/order/search, all services, saved-command starts and stop/remove share the popup's existing renderer and helper protocol.
+The dashboard keeps the backlit canopy artwork in a top banner at every screen width, with a centered responsive reading column below it. Project/task names wrap; popup sizing stays fixed at 448 px. No product-title header or marketing banner copy has returned. Rename, collapse/order/search, all services, saved-command starts and stop/remove share the popup's existing renderer and helper protocol.
 
 A normal dashboard selection navigates that dashboard tab to the canonical registered preview and records the exact environment/service/generation mapping. It leaves other tracked drafts untouched. The overlapping-tabs control explicitly jumps to the most recently used tracked tab for the current service generation, focusing its window and preserving deep navigation/draft state. Alt+Enter in search does the same. Cmd/Ctrl+Enter, Cmd/Ctrl+click and the outward arrow create a new tracked tab. Popup selection retains its existing focus/reuse behavior.
 
